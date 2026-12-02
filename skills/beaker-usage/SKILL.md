@@ -181,6 +181,9 @@ Repeat `--optimization-model provider:model` for 1–8 distinct selected models.
 Keep the same Integration, source branch and immutable dataset for every model.
 Do not change the editable surface to make a comparison possible.
 
+For latency measurements across models, follow the
+[rollout concurrency guidance](references/cli-reference.md#rollout-concurrency-for-model-comparisons).
+
 TRAIN drives optimization. Without model comparison, TEST measures the selected
 winner. Comparisons measure the unchanged setup and each model's seed and
 selected winner. Integration runs do not support optional controls for testing
