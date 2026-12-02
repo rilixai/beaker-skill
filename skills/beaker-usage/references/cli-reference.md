@@ -229,8 +229,8 @@ selects the YAML file.
 
 Prefer typed flags whenever one exists. Use `--config` only for launch keys
 that have no typed flag, when the developer explicitly asks for them:
-`spend_budget_usd`, `scorer_model`, `max_concurrency`, `prompts_to_update`,
-and `extra` (opaque passthrough to the Integration setup via `SetupRuntime.config`).
+`spend_budget_usd`, `scorer_model`, `max_concurrency`,
+`greedy_rollout_concurrency`, `prompts_to_update`, and `extra` (opaque passthrough to the Integration setup via `SetupRuntime.config`).
 Supported non-model `optimization_config` settings can
 also be supplied there. With `--optimization-model`, omit
 `optimization_config.optimization_models` from `--config` to avoid conflicting
@@ -241,6 +241,13 @@ has not requested.
 beaker run trigger --integration-id <id> --agent <selected-agent> --dataset <name@revision> \
   --config '{"spend_budget_usd": 5}' --json
 ```
+
+Model comparisons using the accuracy goal share the rollout budget by default.
+Latency optimization uses fixed shares by default. When the results depend on
+measured latency, use fixed shares. As peers finish, pause, or resume, greedy
+mode changes the load on providers, databases, external services, and sandbox
+CPU. That can skew per-case timing. Pass
+`--config '{"greedy_rollout_concurrency": false}'` to explicitly use fixed shares.
 
 ## Comparison-model flags
 
