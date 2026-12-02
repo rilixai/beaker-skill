@@ -6,6 +6,7 @@
 - [Onboarding status](#onboarding-status)
 - [Discovery](#discovery)
 - [Launch commands](#launch-commands)
+- [Rollout concurrency for model comparisons](#rollout-concurrency-for-model-comparisons)
 - [Comparison-model flags](#comparison-model-flags)
 - [Run lifecycle](#run-lifecycle)
 - [Status exit codes](#status-exit-codes)
@@ -228,9 +229,11 @@ must satisfy the strict server launch contract, which rejects unknown keys with
 selects the YAML file.
 
 Prefer typed flags whenever one exists. Use `--config` only for launch keys
-that have no typed flag, when the developer explicitly asks for them:
-`spend_budget_usd`, `scorer_model`, `max_concurrency`, `prompts_to_update`,
-and `extra` (opaque passthrough to the Integration setup via `SetupRuntime.config`).
+without a typed flag when the developer explicitly asks for them. For latency
+comparisons, follow the rollout concurrency guidance below.
+Supported keys include `spend_budget_usd`, `scorer_model`, `max_concurrency`,
+`greedy_rollout_concurrency`, `prompts_to_update`, and `extra` (opaque passthrough
+to the Integration setup via `SetupRuntime.config`).
 Supported non-model `optimization_config` settings can
 also be supplied there. With `--optimization-model`, omit
 `optimization_config.optimization_models` from `--config` to avoid conflicting
@@ -241,6 +244,36 @@ has not requested.
 beaker run trigger --integration-id <id> --agent <selected-agent> --dataset <name@revision> \
   --config '{"spend_budget_usd": 5}' --json
 ```
+
+## Rollout concurrency for model comparisons
+
+Model comparisons default to greedy scheduling for accuracy and fixed shares
+for latency. Greedy scheduling lets models and the current setup borrow idle
+slots. Fixed shares give each participant a stable concurrency cap.
+
+If the developer asks to measure or compare latency across models, explicitly
+set `greedy_rollout_concurrency` to `false` unless they request greedy scheduling.
+State the chosen mode before launch. In greedy mode, concurrency shifts as peers
+finish, pause, or resume. The resulting load changes on providers, databases,
+and sandbox CPU can skew per-case timing.
+
+```bash
+beaker run trigger --integration-id <id> --agent <selected-agent> --dataset <name@revision> \
+  --optimization-model <provider:model> \
+  --config '{"greedy_rollout_concurrency": false}' --json
+```
+
+The rollout concurrency setting only controls scheduling. If the developer
+asks to optimize for latency, also set `harness_optimization.optimization_goal`
+to `"latency"` in the same JSON object:
+
+```json
+{"greedy_rollout_concurrency": false, "harness_optimization": {"optimization_goal": "latency"}}
+```
+
+Before interpreting timings from an existing comparison, check
+`config.greedy_rollout_concurrency` in `beaker run status <run-id> --json`.
+If it is `true`, mention that changing load may have affected the results.
 
 ## Comparison-model flags
 
