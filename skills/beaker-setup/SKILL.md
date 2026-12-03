@@ -688,6 +688,8 @@ Read [validation-and-handoff.md](references/validation-and-handoff.md) before de
   scorer. For an LLM judge, confirm its approved fixed `scorer_model` is in the
   launch configuration; never infer it from `runtime.model` or invent a default.
 - Never require `runtime.model` for ordinary application/evaluation runs or prompt-only optimization.
+- Never set `allow_web_research: true` when the cases' answers, benchmark, or published
+  solutions can be found online. Enable it only for unsolved or private problems, after the user confirms.
 - Never use Beaker-owned S3 URIs as user-facing dataset selectors.
 - Do not commit an organization-specific `dataset_ref` or `dataset_id` to YAML
   by default. Retain the uploaded immutable selector in the onboarding session
