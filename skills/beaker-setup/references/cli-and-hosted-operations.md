@@ -224,6 +224,16 @@ Check each field that controls the hosted evaluator:
   The list gates required hosted values and allows them into repository candidate
   evaluation; storing a value in agent settings does not by itself allow it into
   the candidate child process.
+- Leave `integrations.<id>.allow_web_research` unset (it defaults to `false`)
+  unless the cases are problems whose answers cannot be found online, such as
+  unsolved research problems or private, organization-specific tasks. When it is
+  `true`, the proposer may search the web while it designs candidates, billed per
+  search against the run budget. Never enable it when the expected outputs, the
+  benchmark, or published solutions to it are online: the proposer could look up
+  answers instead of improving the system, and the score would no longer measure
+  real improvement. Even for unsolved problems, enable it only if the proposer
+  needs outside information: web results can lead it in the wrong direction.
+  Confirm with the user before enabling it.
 
 Commit and push changes to these fields before launch so the hosted integration build
 reads them. Runs are immutable snapshots: changing YAML or agent settings does
