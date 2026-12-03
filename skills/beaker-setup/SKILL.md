@@ -690,6 +690,8 @@ Read [validation-and-handoff.md](references/validation-and-handoff.md) before de
 - Never require `runtime.model` for ordinary application/evaluation runs or prompt-only optimization.
 - Never set `allow_web_research: true` when the cases' answers, benchmark, or published
   solutions can be found online. Enable it only for unsolved or private problems, after the user confirms.
+- Default `allow_web_research` to off, even for unsolved problems. Enable it only when the
+  proposer clearly needs outside information; searching can pull it toward the wrong approach.
 - Never use Beaker-owned S3 URIs as user-facing dataset selectors.
 - Do not commit an organization-specific `dataset_ref` or `dataset_id` to YAML
   by default. Retain the uploaded immutable selector in the onboarding session

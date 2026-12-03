@@ -145,7 +145,7 @@ examples must remain `SCAFFOLD` under `beaker run smoke --strict`.
 | `score_case(case, result, case_files_dir)` | Agreed objective, checks and field metrics |
 | Launch `scorer_model` | Fixed canonical model when using an LLM judge; per run or in optional `config_defaults` |
 | `integrations.<id>.required_env` | Names of variables used by setup and evaluation |
-| `integrations.<id>.allow_web_research` | Opt-in proposer web search; only when case answers cannot be found online |
+| `integrations.<id>.allow_web_research` | Opt-in proposer web search; only when case answers cannot be found online and the proposer needs outside information (it can mislead the search) |
 
 Return the JSON application result in `CaseResult.output`, including the observed
 application state that the scorer needs. Output is retained as the prediction in
