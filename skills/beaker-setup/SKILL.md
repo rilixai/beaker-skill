@@ -596,6 +596,10 @@ beaker run smoke --strict --integration-id <id> --agent <selected-agent> --datas
 ```
 
 - Smoke validates typed rows before entering `prepare_run()`, loads cases and checks their files, and validates target documents. For document targets it materializes the seed. All setup resources are closed. It never calls `run_case()` or `score_case()`; setup hooks can perform external I/O.
+- For a file-backed integration, smoke one real row and check that the names in
+  `Case.files` after `load_cases()` match the input files you expect that row to
+  use. Strict smoke validates declared files. An empty list can pass, so check
+  the expected names explicitly. See the [file-backed example](references/repository_integration.py).
 - Local-path smoke reads local rows; customer setup hooks may still perform external I/O. Remote-dataset smoke authenticates to Beaker,
   resolves the selected snapshot, and downloads it through presigned URLs
   before validating every row. It does not launch a hosted run.
