@@ -3,8 +3,8 @@ name: beaker-usage
 description: Operate an already-configured Beaker integration. Use when the developer asks to launch agent optimization over a repository or named-resource editable surface, provide experiment instructions, choose a GitHub branch or dataset, pass optional comparison models, verify hosted required environment variables, list or inspect runs, monitor status, download results, or cancel a run. Do not use to scaffold, convert, or repair the Beaker integration; use beaker-setup for setup work.
 license: MIT
 metadata:
-  version: "0.6.9"
-  beaker_sdk_version: "0.6.9"
+  version: "0.6.10"
+  beaker_sdk_version: "0.6.10"
 ---
 
 # Beaker usage
@@ -15,11 +15,11 @@ datasets, CI/CD automation, or Beaker config merely to launch or manage a run.
 
 ## Version check
 
-This skill (0.6.9) is written for beaker-sdk 0.6.9; skill and SDK share one
+This skill (0.6.10) is written for beaker-sdk 0.6.10; skill and SDK share one
 version number and release together. Run `beaker --version` first. If the CLI
-is older than 0.6.9 or does not recognize `--version`, upgrade `beaker-sdk`
+is older than 0.6.10 or does not recognize `--version`, upgrade `beaker-sdk`
 through the project's development-dependency workflow. If it is newer than
-0.6.9, run `npx skills update beaker-usage` and `npx skills update
+0.6.10, run `npx skills update beaker-usage` and `npx skills update
 beaker-setup`, then reload the skill before continuing.
 
 Read [cli-reference.md](references/cli-reference.md) when constructing a launch,
@@ -193,6 +193,18 @@ For a document winner, review its `document-change-set.json`: creates name a
 group and document path; updates/deletes include source IDs and base hashes,
 plus source versions when available. Apply only on an explicit request and
 only while the current source matches those preconditions.
+
+## Evaluation runs
+
+`beaker run trigger --eval` scores the unchanged agent once on every test row,
+with no optimization. The dataset must have no train rows: an empty
+`train.jsonl`, uploaded with `--split train=0 --split test=N`. Evaluation runs
+refuse datasets with train rows, and optimization runs refuse datasets without
+them. Add
+`--optimization-model` or `--decision-model` only when the developer asks to
+compare models; each model is then also scored once, unchanged, on the same
+cases. `--eval` takes no `--instructions`. Results are in
+`metrics.evaluation.entries` of `beaker run status <run-id> --json`.
 
 ## Experiment instructions
 
