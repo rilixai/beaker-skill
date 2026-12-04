@@ -279,6 +279,7 @@ If it is `true`, mention that changing load may have affected the results.
 
 | Flag | Contract |
 |---|---|
+| `--eval` | Evaluate instead of optimize: score the unchanged agent (and each `--optimization-model`/`--decision-model`) once on an unsplit `cases.jsonl` dataset. No instructions. |
 | `--optimization-model provider:model` | Repeat 1–8 times; values must come from `model list`. Omit to optimize the production system. Requires a configured Integration with model routing wired. |
 
 `--optimization-model` supplies `optimization_config.optimization_models`.
