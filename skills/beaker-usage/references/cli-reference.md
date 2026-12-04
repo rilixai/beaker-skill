@@ -279,7 +279,7 @@ If it is `true`, mention that changing load may have affected the results.
 
 | Flag | Contract |
 |---|---|
-| `--eval` | Evaluate instead of optimize: score the unchanged agent (and each `--optimization-model`/`--decision-model`) once on every case. A train/test dataset is merged once into a deduplicated unsplit copy. No instructions. |
+| `--eval` | Evaluate instead of optimize: score the unchanged agent (and each `--optimization-model`/`--decision-model`) once on every test row. The dataset must have 0 train rows (`--split train=0`). No instructions. |
 | `--optimization-model provider:model` | Repeat 1–8 times; values must come from `model list`. Omit to optimize the production system. Requires a configured Integration with model routing wired. |
 
 `--optimization-model` supplies `optimization_config.optimization_models`.
