@@ -197,9 +197,12 @@ only while the current source matches those preconditions.
 ## Evaluation runs
 
 `beaker run trigger --eval` scores the unchanged agent once on every case, with
-no optimization and no train/test split. It needs an unsplit dataset: one
-`cases.jsonl`, uploaded with `--split cases=N`. Evaluation runs refuse
-train/test datasets, and optimization runs refuse unsplit ones. Add
+no optimization and no train/test split. It takes either dataset layout. A
+train/test dataset is merged once into a saved `<name>-unsplit` dataset, dropping
+rows that repeat an `id` or match exactly; later evaluations reuse it. The
+launch fails if one `id` appears with different contents, or if the train/test
+files exceed 64 MB (upload one `cases.jsonl` with `--split cases=N` instead).
+Optimization runs refuse unsplit datasets. Add
 `--optimization-model` or `--decision-model` only when the developer asks to
 compare models; each model is then also scored once, unchanged, on the same
 cases. `--eval` takes no `--instructions`. Results are in

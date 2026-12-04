@@ -122,10 +122,10 @@ If validation must happen before upload, run local smoke against `dataset_dir`
 inside the temporary-directory context. The post-upload remote smoke remains
 the authoritative check that the hosted snapshot can be downloaded and parsed.
 
-An evaluation-only dataset (for `beaker run trigger --eval`) is unsplit: write
-all rows to one `cases.jsonl` and upload with `--split cases=N` instead of the
-train/test pair. Only do this when the developer wants evaluation runs; an
-unsplit dataset cannot be used to optimize.
+`beaker run trigger --eval` also accepts a train/test dataset: Beaker merges it
+once into a deduplicated unsplit copy. Upload an evaluation-only dataset as one
+`cases.jsonl` with `--split cases=N` only when the developer has no train/test
+split or the files exceed 64 MB; an unsplit dataset cannot be used to optimize.
 
 ## Map application code into the Integration
 
