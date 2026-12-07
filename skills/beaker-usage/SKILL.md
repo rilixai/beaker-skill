@@ -223,8 +223,15 @@ state the exact:
 - dataset reference;
 - that this is agent optimization;
 - comparison models, when the developer asked for them;
-- experiment instructions, when supplied; and
+- experiment instructions, when supplied;
+- whether it passes `--single-rollout`; and
 - non-default benchmark, evaluation, or budget settings.
+
+Pass `--single-rollout` when the agent and scorer are deterministic (the same
+case always gets the same score, such as rule-based code with no model calls).
+Without it, Beaker repeats rollouts to measure noise, which only adds cost for
+a deterministic agent. Leave it off when any LLM call affects the score. See
+[cli-reference.md](references/cli-reference.md#single-rollout-for-deterministic-agents).
 
 Launch only after explicit developer authorization. A request such as "launch
 this now" that already contains every required choice counts as authorization;
