@@ -600,10 +600,12 @@ beaker run smoke --strict --integration-id <id> --agent <selected-agent> --datas
   `Case.files` after `load_cases()` match the input files you expect that row to
   use. Strict smoke validates declared files. An empty list can pass, so check
   the expected names explicitly. See the [file-backed example](references/repository_integration.py).
-- For dataset review, use `Case.files` to attach existing case input files and
-  pinned tool results that setup can read. If a check requires a response that
-  is only available during a rollout, name the check and the tool response it
-  needs in the handoff.
+- For dataset review, attach existing evidence through `Case.files`, such as
+  task instructions, grader files, starting state, and pinned tool results.
+  Make sure `load_cases()` can read these files in the hosted Integration
+  build. Dataset review can use them with source inspection off. If a check
+  needs a tool response that is only available during a rollout, name the check
+  and the response it needs in the handoff.
 - Local-path smoke reads local rows; customer setup hooks may still perform external I/O. Remote-dataset smoke authenticates to Beaker,
   resolves the selected snapshot, and downloads it through presigned URLs
   before validating every row. It does not launch a hosted run.
