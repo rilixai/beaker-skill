@@ -1,4 +1,8 @@
-"""File-backed contract example. Set extra.input_dir to the setup input directory."""
+"""File-backed example for .beaker/beaker_integration.py.
+
+Set extra.input_dir to the setup input directory. Relative paths start at the
+project containing .beaker.
+"""
 
 import shutil
 from collections.abc import AsyncIterator
@@ -32,7 +36,8 @@ class Setup(RunSetup[Row]):
     async def load_cases(
         self, row: Row, *, runtime: SetupRuntime
     ) -> AsyncIterator[Case]:
-        input_dir = Path(str(runtime.config["input_dir"])).resolve()
+        project_dir = Path(__file__).resolve().parents[1]
+        input_dir = (project_dir / str(runtime.config["input_dir"])).resolve()
         source = (input_dir / row.input).resolve()
         if Path(row.input).name != row.input or source.parent != input_dir:
             raise ValueError("Expected a file name inside input_dir")

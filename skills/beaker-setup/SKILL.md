@@ -596,13 +596,18 @@ beaker run smoke --strict --integration-id <id> --agent <selected-agent> --datas
 ```
 
 - Smoke validates typed rows before entering `prepare_run()`, loads cases and checks their files, and validates target documents. For document targets it materializes the seed. All setup resources are closed. It never calls `run_case()` or `score_case()`; setup hooks can perform external I/O.
-- For a file-backed integration, smoke one real row and check that the names in
-  `Case.files` after `load_cases()` match the input files you expect that row to
-  use. Strict smoke validates declared files. An empty list can pass, so check
-  the expected names explicitly. See the [file-backed example](references/repository_integration.py).
-- For dataset review, attach existing evidence through `Case.files`, such as
-  task instructions, grader files, starting state, and pinned tool results.
-  Make sure `load_cases()` can read these files in the hosted Integration
+- For a file-backed integration, use the [file-backed example](references/repository_integration.py)
+  to declare files. Strict smoke can pass with an empty attachment list and
+  does not print filenames. Adapt the [SDK lifecycle assertion](https://github.com/rilixai/beaker-skill/blob/main/sdk_tests/test_sdk_examples.py#L96-L97)
+  to your integration. Use the same setup config as smoke, replace the sample
+  row and `expected_files` with one real row and its expected filenames, and run
+  the test locally. Assert that `{file.name for file in case.files}` equals
+  `expected_files` immediately after `load_cases()`.
+- The candidate can read every file in `Case.files` during a rollout. Attach
+  only evidence the candidate is allowed to see, such as task instructions,
+  starting state, and permitted recorded tool results. Keep answer keys,
+  hidden checks, and private reference outputs accessible only to the scorer.
+  Make sure `load_cases()` can read the attached files in the hosted Integration
   build. Dataset review can use them with source inspection off. If a check
   needs a tool response that is only available during a rollout, name the check
   and the response it needs in the handoff.
