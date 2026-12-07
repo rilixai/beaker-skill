@@ -294,7 +294,9 @@ again; selecting it in an earlier command does not change the configured default
 Before hosted validation or launch, complete the Beaker YAML preflight in
 [cli-and-hosted-operations.md](references/cli-and-hosted-operations.md). Check
 the hosted source paths, dependency installation, and environment allowlist
-against the repository instead of trusting generated defaults. Commit and push
+against the repository instead of trusting generated defaults. Leave both
+integration instruction fields absent unless they add non-obvious guidance; see
+the preflight for when to use them. Commit and push
 every YAML correction before starting a new run; an existing run does not pick
 up later config or agent-setting changes.
 

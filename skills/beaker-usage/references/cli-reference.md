@@ -201,8 +201,9 @@ whitespace-only text means no instructions.
 
 The CLI sends `experiment_instructions` as a top-level API request field,
 which the backend saves as `config.experiment_instructions`. Do not place it
-inside `--config`, `config_defaults`, `extra`, or `trigger_metadata`. It is not
-an agent-level default and is not automatically copied into a new experiment.
+inside `--config`, `config_defaults`, `extra`, or `trigger_metadata`. It overrides
+any `experiment_instructions` default on the selected integration for this run;
+it is not automatically copied into a new experiment.
 
 The Python SDK accepts `experiment_instructions="..."` on both
 `BeakerClient.create_optimization_run()` and
@@ -213,10 +214,7 @@ For a retry after an unanswered submission, preserve both the instructions
 and the `--idempotency-key`. Changed instructions require a new submission
 key; the backend rejects reusing a key for a different request.
 
-Check `beaker run trigger --help` before relying on these flags. The current
-implementation collects, saves, and displays instructions; it does not yet
-change the optimizer's investigation. Tell the developer before launching a
-run whose purpose depends on following those instructions.
+Check `beaker run trigger --help` before relying on these flags.
 
 ## Launch config overrides with `--config`
 

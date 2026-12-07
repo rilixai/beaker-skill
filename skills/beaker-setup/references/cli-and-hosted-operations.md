@@ -203,6 +203,17 @@ when shared run defaults are needed, such as a fixed `scorer_model` or a lower
 integration in this YAML; explicit run options override it. Preserve existing
 configured defaults, and do not add an empty mapping during onboarding.
 
+Leave `integrations.<id>.experiment_instructions` and
+`integrations.<id>.dataset_audit_instructions` absent by default. Add either
+only when it gives non-obvious guidance that cannot already be inferred from
+the scorer, dataset, or integration. Experiment instructions are for secondary
+goals or directions to investigate, not a restatement of what the scorer
+measures. Dataset audit instructions can explain unexpected domain conventions
+or priorities, such as when ground truth remains authoritative despite source
+document differences. Preserve existing guidance unless the developer asks to
+change it. These settings apply to all experiments or dataset audits for that
+integration; per-run experiment instructions override the experiment default.
+
 Check each field that controls the hosted evaluator:
 
 - Resolve `integrations.<id>.source_dir` from the Git checkout root. It defaults to `.`, so
