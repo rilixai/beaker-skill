@@ -195,8 +195,8 @@ score, including calls at temperature 0. It sets
 ## Evaluation runs
 
 `beaker run trigger --eval` scores the unchanged agent without optimizing it.
-The dataset must have no train rows (upload with `--split train=0 --split
-test=N`). Every case is rolled out 3 times, or once with `--single-rollout`,
+The dataset must have no train rows: upload it with only `--split test=N`
+(a missing train split counts as empty). Every case is rolled out 3 times, or once with `--single-rollout`,
 and `beaker run status` reports each score as the mean with its spread across
 rollouts. With `--optimization-model` or `--decision-model`, each selected
 model is scored the same way.
