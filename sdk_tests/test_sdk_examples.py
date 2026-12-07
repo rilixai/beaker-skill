@@ -67,6 +67,16 @@ class IntegrationExamples(unittest.TestCase):
                         if declared is not None
                         else ("input", "input")
                     )
+                    root = Path(temporary)
+                    config_extra = {}
+                    expected_files = set()
+                    if path.stem == "repository_integration":
+                        input_dir = root / "inputs"
+                        input_dir.mkdir()
+                        case_input, expected = "input.txt", "Support hours: 09:00–17:00 UTC"
+                        (input_dir / case_input).write_text(expected, encoding="utf-8")
+                        config_extra = {"input_dir": str(input_dir)}
+                        expected_files = {"input.txt"}
                     row = resolved.row_adapter.validate_python(
                         {"id": "case", "input": case_input, "expected": expected}
                     )
@@ -75,7 +85,7 @@ class IntegrationExamples(unittest.TestCase):
                         async with open_integration_attempt(
                             integration=resolved,
                             run_id="example",
-                            config_extra={},
+                            config_extra=config_extra,
                             dataset=beaker.PinnedDatasetInfo(
                                 name="example",
                                 revision="1",
@@ -84,6 +94,7 @@ class IntegrationExamples(unittest.TestCase):
                             case_files_root=root / "cases",
                         ) as attempt:
                             case = (await attempt.load_cases([row]))[0]
+                            self.assertEqual({file.name for file in case.files}, expected_files)
                             runtime = beaker.RolloutRuntime(
                                 case_files_dir=attempt.files.view(case.id),
                                 trace=current_trace(),
@@ -124,7 +135,7 @@ class IntegrationExamples(unittest.TestCase):
                             )
                             self.assertEqual(failed.checks[0].expected, case.expected)
 
-                    asyncio.run(execute(Path(temporary), resolved, row, module))
+                    asyncio.run(execute(root, resolved, row, module))
                 finally:
                     sys.modules.pop(path.stem, None)
 
@@ -220,23 +231,33 @@ class IntegrationExamples(unittest.TestCase):
                 self.subTest(example=path.name),
                 tempfile.TemporaryDirectory() as temporary,
             ):
-                root = Path(temporary)
-                (root / ".beaker").mkdir()
+                git_root = Path(temporary)
+                subprocess.run(["git", "init", "--quiet"], cwd=git_root, check=True)
+                is_file_backed = path.stem == "repository_integration"
+                root = git_root / "services/example" if is_file_backed else git_root
+                (root / ".beaker").mkdir(parents=True)
                 (root / "dataset").mkdir()
                 (root / "pyproject.toml").write_text(
                     '[project]\nname="example"\nversion="1"\n'
                 )
                 (root / ".beaker/beaker_integration.py").write_text(path.read_text())
                 config = root / ".beaker/beaker.yaml"
+                config_extra = ""
+                if is_file_backed:
+                    (root / "inputs").mkdir()
+                    (root / "inputs/input.txt").write_text("input", encoding="utf-8")
+                    config_extra = "  extra:\n    input_dir: inputs\n"
                 config.write_text(
                     "integrations:\n  example:\n    entrypoint: beaker_integration:integration\n"
-                    "    source_dir: .\n    package_import_root: .beaker\n"
-                    "config_defaults:\n  local_dataset_path: dataset\n"
+                    f"    source_dir: {root.relative_to(git_root).as_posix()}\n"
+                    "    package_import_root: .beaker\n"
+                    f"config_defaults:\n  local_dataset_path: {json.dumps(str(root / 'dataset'))}\n"
+                    + config_extra
                 )
                 case_input, expected = (
                     ("Refund window", "30 days")
                     if path.stem in ("document_integration", "combined_integration")
-                    else ("input", "input")
+                    else ("input.txt", "input")
                 )
                 for split in ("train", "test"):
                     (root / f"dataset/{split}.jsonl").write_text(
@@ -251,14 +272,14 @@ class IntegrationExamples(unittest.TestCase):
                         "-m",
                         "beaker.cli",
                         "--config-file",
-                        ".beaker/beaker.yaml",
+                        config.relative_to(git_root).as_posix(),
                         "run",
                         "smoke",
                         "--strict",
                         "--integration-id",
                         "example",
                     ],
-                    cwd=root,
+                    cwd=git_root,
                     capture_output=True,
                     text=True,
                     timeout=30,
@@ -266,4 +287,5 @@ class IntegrationExamples(unittest.TestCase):
                 )
                 output = result.stdout + result.stderr
                 self.assertEqual(result.returncode, 2, output)
+                self.assertIn("setup: cases and targets validated", output)
                 self.assertIn("SCAFFOLD", output)
