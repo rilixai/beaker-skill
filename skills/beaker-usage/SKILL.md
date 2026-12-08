@@ -200,18 +200,20 @@ When the developer supplies an area to investigate or an idea to test, pass
 their experiment instructions as written with `--instructions` or
 `--instructions-file`. Do not replace them with your own hypothesis or silently
 narrow their scope. If no instructions were supplied, omit both flags. Do not
-reuse an earlier run's instructions unless the developer asks.
+reuse an earlier run's instructions unless the developer asks. The selected
+integration may define default `experiment_instructions`; explicit per-run
+instructions override that default. Leave the integration default and its
+`dataset_audit_instructions` absent unless they add non-obvious guidance that
+the scorer, dataset, and integration do not already make clear. Use experiment
+instructions for secondary goals or directions to investigate, not to restate
+the score; use audit guidance for domain conventions or priorities the auditor
+cannot infer from the evidence.
 
 Before using these flags, check `beaker run trigger --help` for support. If
 they are missing, report that the installed CLI does not support experiment
 instructions; do not silently launch without them. See
 [cli-reference.md](references/cli-reference.md#experiment-instructions) for
 file input, limits, SDK parameters, and retry behavior.
-
-Current implementation: instructions are saved with the run and shown in the
-app, but the optimizer does not yet use them. Explain this limitation before
-launching a run that relies on them. Do not claim that saving the instructions
-makes the run follow them.
 
 ## Authorize and launch
 
