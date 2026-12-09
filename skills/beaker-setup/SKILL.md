@@ -3,8 +3,8 @@ name: beaker-setup
 description: Set up a Python repository with the Beaker Integration contract, connect real labeled data and application execution, and validate setup. Keep evaluation tooling under .beaker and preserve production behavior. Use beaker-usage for operating an already configured integration.
 license: MIT
 metadata:
-  version: "0.6.10"
-  beaker_sdk_version: "0.6.10"
+  version: "0.6.11"
+  beaker_sdk_version: "0.6.11"
 ---
 
 # Beaker setup
@@ -27,14 +27,14 @@ load it normally without reinstalling it.
 
 ## Version check
 
-This skill (0.6.10) is written for beaker-sdk 0.6.10. The skill and the SDK are
+This skill (0.6.11) is written for beaker-sdk 0.6.11. The skill and the SDK are
 released in lockstep with the same version number, so any difference between
 them means one side is stale. Before the happy path, run `beaker --version`
-(or `uvx --from 'beaker-sdk>=0.6.10' beaker --version` while Beaker is not yet
-installed in the project). If the installed CLI is older than 0.6.10, or does
+(or `uvx --from 'beaker-sdk>=0.6.11' beaker --version` while Beaker is not yet
+installed in the project). If the installed CLI is older than 0.6.11, or does
 not recognize `--version`, upgrade `beaker-sdk` through the project's
 development-dependency workflow before continuing; older CLIs may lack commands
-or flags this skill relies on. If the CLI is newer than 0.6.10, this skill is
+or flags this skill relies on. If the CLI is newer than 0.6.11, this skill is
 stale: run `npx skills update beaker-setup` and `npx skills update
 beaker-usage`, then reload the skill as described above. Do not work around a
 mismatch by guessing at CLI behavior.
@@ -54,7 +54,7 @@ Follow this order. The rest of this skill is constraints and recovery.
 9. Relay newly discovered GitHub, labeled-data, and credential actions as soon as `beaker onboarding status` reports them; ask the developer to begin those actions immediately, then continue independent agent-owned work.
 10. Upload or select the labeled dataset, retain its immutable `name@revision` or artifact id, pass that same selector explicitly to smoke and launch, confirm required hosted environment values, and validate with `beaker run smoke --strict`. Do not commit an organization-specific dataset selector to YAML by default; a YAML dataset default is optional.
 11. Commit and push once, after the selected config and dataset are final, to `beaker/<YYYYMMDD-HHMM>-<agent-name>`.
-12. The first hosted run uses `beaker run trigger` (Beaker agent, dataset, optional `--ref`, and required judge configuration when applicable). Do not pass `--optimization-model` unless the developer explicitly asked to compare specific models. As soon as it starts, tell the developer that repository setup is finished, name the run state, and make clear that any remaining wait is for Beaker's hosted run rather than more integration work.
+12. The first hosted run uses `beaker run trigger` (Beaker agent, dataset, optional `--ref`, and required judge configuration when applicable). Do not pass `--optimization-model` unless the developer explicitly asked to compare specific models. Pass `--single-rollout` when you have confirmed the agent and scorer are deterministic (same case, same score; no LLM call affects it), since repeated rollouts then only add cost. As soon as it starts, tell the developer that repository setup is finished, name the run state, and make clear that any remaining wait is for Beaker's hosted run rather than more integration work.
 13. Run `beaker onboarding status` after each completed step above, not after read-only probes.
 
 ## Keep the onboarding loop explicit

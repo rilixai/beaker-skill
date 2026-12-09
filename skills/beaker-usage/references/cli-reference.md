@@ -6,6 +6,8 @@
 - [Onboarding status](#onboarding-status)
 - [Discovery](#discovery)
 - [Launch commands](#launch-commands)
+- [Single rollout for deterministic agents](#single-rollout-for-deterministic-agents)
+- [Evaluation runs](#evaluation-runs)
 - [Rollout concurrency for model comparisons](#rollout-concurrency-for-model-comparisons)
 - [Comparison-model flags](#comparison-model-flags)
 - [Run lifecycle](#run-lifecycle)
@@ -170,6 +172,38 @@ not push or include local-only commits or working tree changes. Tags and commit
 SHAs are not valid hosted sources; the server returns `422` with
 `<owner/repository>@<ref> is not a GitHub branch.` Ask for a remote branch that
 points to the intended commit instead.
+
+## Single rollout for deterministic agents
+
+By default Beaker rolls out cases more than once to measure scoring noise: the
+optimization baseline is repeated, and an evaluation run scores every case 3
+times. When the agent and scorer are deterministic, so the same case always
+gets the same score, those repeats only add cost. Pass `--single-rollout`:
+
+```bash
+beaker run trigger --integration-id <id> --agent <selected-agent> --dataset <name@revision> \
+  --single-rollout --json
+```
+
+Use it only when you have confirmed determinism, for example rule-based code
+with no model calls, a fixed fake model, or recorded responses with exact-match
+scoring. Leave it off when any LLM call, sampled tool, or LLM judge affects the
+score, including calls at temperature 0. It sets
+`harness_optimization.single_rollout_mode` and applies to both optimization and
+`--eval` runs.
+
+## Evaluation runs
+
+`beaker run trigger --eval` scores the unchanged agent without optimizing it.
+The dataset must have no train rows: upload it with only `--split test=N`
+(a missing train split counts as empty). Every case is rolled out 3 times, or once with `--single-rollout`,
+and `beaker run status` reports each score as the mean with its spread across
+rollouts. With `--optimization-model` or `--decision-model`, each selected
+model is scored the same way.
+
+```bash
+beaker run trigger --integration-id <id> --agent <selected-agent> --dataset <name@revision> --eval --json
+```
 
 ## Experiment instructions
 

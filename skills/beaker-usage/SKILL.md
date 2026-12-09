@@ -3,8 +3,8 @@ name: beaker-usage
 description: Operate an already-configured Beaker integration. Use when the developer asks to launch agent optimization over a repository or named-resource editable surface, provide experiment instructions, choose a GitHub branch or dataset, pass optional comparison models, verify hosted required environment variables, list or inspect runs, monitor status, download results, or cancel a run. Do not use to scaffold, convert, or repair the Beaker integration; use beaker-setup for setup work.
 license: MIT
 metadata:
-  version: "0.6.10"
-  beaker_sdk_version: "0.6.10"
+  version: "0.6.11"
+  beaker_sdk_version: "0.6.11"
 ---
 
 # Beaker usage
@@ -15,11 +15,11 @@ datasets, CI/CD automation, or Beaker config merely to launch or manage a run.
 
 ## Version check
 
-This skill (0.6.10) is written for beaker-sdk 0.6.10; skill and SDK share one
+This skill (0.6.11) is written for beaker-sdk 0.6.11; skill and SDK share one
 version number and release together. Run `beaker --version` first. If the CLI
-is older than 0.6.10 or does not recognize `--version`, upgrade `beaker-sdk`
+is older than 0.6.11 or does not recognize `--version`, upgrade `beaker-sdk`
 through the project's development-dependency workflow. If it is newer than
-0.6.10, run `npx skills update beaker-usage` and `npx skills update
+0.6.11, run `npx skills update beaker-usage` and `npx skills update
 beaker-setup`, then reload the skill before continuing.
 
 Read [cli-reference.md](references/cli-reference.md) when constructing a launch,
@@ -225,8 +225,15 @@ state the exact:
 - dataset reference;
 - that this is agent optimization;
 - comparison models, when the developer asked for them;
-- experiment instructions, when supplied; and
+- experiment instructions, when supplied;
+- whether it passes `--single-rollout`; and
 - non-default benchmark, evaluation, or budget settings.
+
+Pass `--single-rollout` when the agent and scorer are deterministic (the same
+case always gets the same score, such as rule-based code with no model calls).
+Without it, Beaker repeats rollouts to measure noise, which only adds cost for
+a deterministic agent. Leave it off when any LLM call affects the score. See
+[cli-reference.md](references/cli-reference.md#single-rollout-for-deterministic-agents).
 
 Launch only after explicit developer authorization. A request such as "launch
 this now" that already contains every required choice counts as authorization;
