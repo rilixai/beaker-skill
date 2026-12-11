@@ -1,6 +1,6 @@
 {
   "name": "beaker",
-  "version": "0.6.11",
+  "version": "0.6.12",
   "description": "Configure and operate Beaker agent optimization.",
   "author": {
     "name": "Beaker",
