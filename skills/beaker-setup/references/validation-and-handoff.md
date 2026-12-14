@@ -325,3 +325,52 @@ setup is finished, include the full run UUID, UI link, and current state, and
 make clear that any remaining wait is for Beaker's hosted run rather than more
 integration work. If monitoring continues, report meaningful state changes
 without implying that setup is still in progress.
+
+## Integration branch and archive size
+
+Beaker builds download the GitHub archive of the whole repository at the pushed
+commit, not only the staged integration files, and reject it above 100 MB
+compressed (also 512 MB uncompressed and 64 MB per file). Measure after
+committing and before pushing:
+
+```bash
+git archive --format=tar.gz HEAD | wc -c          # must stay under 104857600
+git ls-tree -r -l HEAD | sort -k4 -n | tail -20   # largest tracked files
+```
+
+When over or close to the limit, push only what the agent needs: on the
+`beaker/...` branch, `git rm -r` the large tracked paths that the integration
+target, its imports, its dependency install, and the selected config never read
+(datasets already uploaded to Beaker, media, model weights, notebooks, build
+outputs), commit that separately, measure again, then push. Never drop a file
+the agent reads at runtime, and never use `--cached` (untracked copies left
+behind block switching back to the default branch). The removal stays on the
+integration branch; checking out the default branch restores those files. Report
+the dropped paths to the developer.
+
+When the checkout is already on a `beaker/<YYYYMMDD-HHMM>-<agent-name>` branch
+for the selected agent whose timestamp is less than an hour old, reuse it
+instead of creating another one: a retry after a failed or incomplete
+integration belongs on the branch already pushed. Older branches, branches for
+another agent, and any other branch mean cutting a fresh one. `beaker onboarding
+status` names the branch to use in the `integration_pushed` action; follow it.
+
+## File-backed case attachment checks
+
+For a file-backed integration, use the
+[file-backed example](repository_integration.py) to declare files. Strict smoke
+can pass with an empty attachment list and does not print filenames. Adapt the
+[SDK lifecycle assertion](https://github.com/rilixai/beaker-skill/blob/main/sdk_tests/test_sdk_examples.py#L96-L97)
+to your integration: use the same setup config as smoke, replace the sample row
+and `expected_files` with one real row and its expected filenames, run locally,
+and assert `{file.name for file in case.files} == expected_files` immediately
+after `load_cases()`.
+
+The candidate can read every file in `Case.files` during a rollout. Attach only
+evidence the candidate is allowed to see (task instructions, starting state,
+permitted recorded tool results). Keep answer keys, hidden checks, and private
+reference outputs accessible only to the scorer. Make sure `load_cases()` can
+read the attached files in the hosted Integration build. Dataset review can use
+them with source inspection off. If a check needs a tool response that is only
+available during a rollout, name the check and the response it needs in the
+handoff.

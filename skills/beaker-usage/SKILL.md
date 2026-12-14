@@ -1,6 +1,12 @@
 ---
 name: beaker-usage
-description: Operate an already-configured Beaker integration. Use when the developer asks to launch agent optimization over a repository or named-resource editable surface, provide experiment instructions, choose a GitHub branch or dataset, pass optional comparison models, verify hosted required environment variables, list or inspect runs, monitor status, download results, or cancel a run. Do not use to scaffold, convert, or repair the Beaker integration; use beaker-setup for setup work.
+description: >-
+  Operate an already-configured Beaker integration (when .beaker/ exists) or run
+  hosted LLM/agent optimization. Use when the developer asks to improve agent or
+  model accuracy, optimize prompts or agent code/harness, reduce latency or cost,
+  improve determinism, compare or swap models, audit datasets, labels, or scoring,
+  or launch, monitor, pull, or cancel Beaker runs. Do not use to scaffold or
+  repair a missing/broken integration (use beaker-setup instead).
 license: MIT
 metadata:
   version: "0.6.11"
@@ -308,8 +314,13 @@ beaker run pull <full-run-id> --output-dir .beaker/results/<full-run-id>
 
 Check the destination first. Do not overwrite an existing result directory
 without permission. The command writes `candidates.json` and
-`eval_reports.json`; summarize their paths and the important outcome rather
-than dumping large JSON bodies into chat.
+`eval_reports.json`; summarize their paths, the measured outcome (before/after
+for optimization runs, or baseline score for evaluation-only runs),
+and one concrete suggested next experiment grounded in the result (for example:
+scaling the winning change or filter to a larger dataset, auditing remaining
+failing cases/labels, comparing a faster or cheaper model, or optimizing
+latency/cost now that accuracy held up). Do not create new log or report files
+in the repository unless the developer asks.
 
 ## Cancel safely
 
@@ -378,6 +389,8 @@ For a launch, report the remote branch, dataset, that this is agent
 optimization, comparison models when applicable, full run ID, initial status,
 and UI URL. For status or cancellation,
 report the full run ID and authoritative state. For pulled results, report the
-destination and a concise result summary.
+destination; for pulled or completed results, include a concise outcome summary
+(before/after for optimization runs, or baseline score for evaluation-only runs)
+and one grounded next-experiment suggestion based on what the run measured.
 When talking to the developer, refer to runs as "run" or "experiment" (for example, `beaker run`).
 Call the named target the Beaker agent and the run type agent optimization.
