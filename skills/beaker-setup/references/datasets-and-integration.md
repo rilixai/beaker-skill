@@ -402,3 +402,84 @@ It never invokes `run_case` or `score_case`; setup may contact external services
 A passing smoke check therefore does not establish application quality or hosted
 credentials for unexecuted call paths. Use candidate tracing or an explicitly
 requested hosted run for execution evidence.
+
+## Concurrency and subprocess isolation
+
+Beaker may execute multiple cases and retries in the same evaluator process.
+Before wiring `run_case`, inspect the application's initialization, execution,
+and cleanup—including relevant dependencies—for shared mutable state. Common
+hazards include global settings, frozen clocks, database caches, embedded
+interpreters, fixed output paths, and cleanup such as `close_all()` that affects
+other cases.
+
+Use the application's existing async entrypoint when calls can overlap safely.
+If the application requires process-global state, execute each case in a fresh
+subprocess through an async wrapper under `.beaker/`. Threads do not isolate
+globals. Removing global cleanup alone is insufficient when initialization or
+dependencies also modify shared state.
+
+The subprocess must:
+- import the candidate checkout's code, receive JSON inputs and staged case
+  files, preserve the selected model routing, and return the existing
+  `CaseResult` format;
+- give cases independent writable outputs and share only assets that are safe
+  to share;
+- preserve model/tool traces and usage attribution using supported SDK
+  interfaces;
+- propagate execution errors with their diagnosis and retry classification;
+- terminate and await the worker and its descendants on cancellation; and
+- keep expected answers and scoring policy outside candidate execution.
+
+Let Beaker control case admission. Do not add a second scheduler, serialize
+entire cases with a global lock, or set `max_concurrency: 1` merely to hide
+unsafe shared state. A justified resource or external-system limit may require
+lower concurrency; document the reason and explain the resulting throughput.
+Separate processes do not isolate shared remote accounts or databases.
+
+Keep the fix in the integration and reuse existing application interfaces. If
+required routing or tracing cannot cross the process boundary through supported
+interfaces, report the specific gap rather than silently dropping it or
+inventing SDK APIs. For integrations with these hazards, perform the bounded
+parallel execution check in [validation-and-handoff.md](validation-and-handoff.md)
+before the final integration push.
+
+## Editable surface: repository and documents targets
+
+- **Repository only:** `targets=repository()` (or narrowed
+  `repository(("src/invoice_agent", "config/prompts"))`) with a `RunSetup`
+  subclass. Its default `prepare_run()` yields
+  `{"repository": RepositoryRunSetupResult()}`. Paths are normalized files or
+  directories relative to `integrations.<id>.source_dir`, not the YAML or import
+  root. Beaker protects `.beaker/`, hidden paths, dependencies, lockfiles, build
+  configuration, vendored/binary files, and files outside the declared scope.
+- **Documents only:** `targets=documents(groups=("wiki",))` when only runtime
+  documents (wiki, prompts, knowledge files) should change and code stays fixed.
+- **Both:** `targets=(repository(...), documents(groups=("wiki",)))` only when
+  one candidate must edit code and documents together. Declare at most one
+  `repository()`.
+- **Multiple document stores:** Declare one `documents()` target per store that
+  is applied separately, e.g.
+  `targets=(documents(groups=("wiki-a",)), documents(groups=("wiki-b",)))`.
+  Group names must be unique across all document targets; never use
+  `beaker-repository` as a group name.
+- **`prepare_run()` return value:** Yield one result per declared target kind:
+  `{"documents": DocumentRunSetupResult(target_documents=...)}` for documents
+  alone, or include `"repository": RepositoryRunSetupResult()` when both are
+  declared. One documents result holds the seeds of every document target; each
+  document's `group` says which target owns it.
+- **Reading documents & per-candidate setup:** `run_case` reads candidate
+  documents from `runtime.targets_dir`, one directory per group. To build state
+  shared across all cases of one candidate (such as a document index), pass
+  `Integration(open_candidate=...)`: an `asynccontextmanager` taking
+  `(*, targets_dir, scratch_dir)` entered once per rollout process before any
+  case and exited after the last; `run_case` reads its yielded value as
+  `runtime.candidate`.
+- **Candidate sandbox limits:** Every candidate runs in its own process with a
+  copy of the checkout (no hidden or dependency folders), only declared
+  environment variables, a per-case timeout, and an 8 MiB limit per case result
+  (`context` is dropped first if it overflows).
+- **Document winners:** Each document target's winner is delivered as its own
+  `DocumentChangeSet` (naming its `groups`) with create/update/delete operations
+  conditioned on seed content hashes and optional versions. Do not auto-apply
+  it. Both target kinds support explicitly requested model comparison when the
+  client can run the selected models.
