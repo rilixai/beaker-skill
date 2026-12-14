@@ -314,7 +314,8 @@ beaker run pull <full-run-id> --output-dir .beaker/results/<full-run-id>
 
 Check the destination first. Do not overwrite an existing result directory
 without permission. The command writes `candidates.json` and
-`eval_reports.json`; summarize their paths, the measured before/after outcome,
+`eval_reports.json`; summarize their paths, the measured outcome (before/after
+for optimization runs, or baseline score for evaluation-only runs),
 and one concrete suggested next experiment grounded in the result (for example:
 scaling the winning change or filter to a larger dataset, auditing remaining
 failing cases/labels, comparing a faster or cheaper model, or optimizing
@@ -387,8 +388,9 @@ Cancellation is a state-changing operation:
 For a launch, report the remote branch, dataset, that this is agent
 optimization, comparison models when applicable, full run ID, initial status,
 and UI URL. For status or cancellation,
-report the full run ID and authoritative state. For pulled or completed results,
-report the destination, a concise before/after outcome summary, and one
-grounded next-experiment suggestion based on what the run measured.
+report the full run ID and authoritative state. For pulled results, report the
+destination; for pulled or completed results, include a concise outcome summary
+(before/after for optimization runs, or baseline score for evaluation-only runs)
+and one grounded next-experiment suggestion based on what the run measured.
 When talking to the developer, refer to runs as "run" or "experiment" (for example, `beaker run`).
 Call the named target the Beaker agent and the run type agent optimization.
