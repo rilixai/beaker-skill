@@ -103,8 +103,8 @@ git push -u origin HEAD
 Stage only intentional integration files (config, target, `.beaker/.gitignore`,
 dependency/lockfiles, deliberate tracing/seam); never stage secrets or whole
 directories. Never push to `main`/`master`/default branch or open a PR unless
-asked. If the archive exceeds 100 MB or you are retrying on a branch <1 hour
-old, follow
+asked. If the archive exceeds 100 MB compressed (512 MB uncompressed, or 64 MB
+per file) or you are retrying on a branch <1 hour old, follow
 [Integration branch and archive size](references/validation-and-handoff.md#integration-branch-and-archive-size).
 
 ## Isolation, tests, and CI
