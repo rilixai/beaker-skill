@@ -8,6 +8,7 @@
 - [Launch commands](#launch-commands)
 - [Single rollout for deterministic agents](#single-rollout-for-deterministic-agents)
 - [Evaluation runs](#evaluation-runs)
+- [Latency optimization](#latency-optimization)
 - [Rollout concurrency for model comparisons](#rollout-concurrency-for-model-comparisons)
 - [Comparison-model flags](#comparison-model-flags)
 - [Run lifecycle](#run-lifecycle)
@@ -205,6 +206,39 @@ model is scored the same way.
 beaker run trigger --integration-id <id> --agent <selected-agent> --dataset <name@revision> --eval --json
 ```
 
+## Latency optimization
+
+By default a run optimizes the Integration's score. To make the agent faster
+instead, set `harness_optimization.optimization_goal` to `"latency"`. There is
+no typed flag, so pass it with `--config`, together with fixed rollout shares
+so that changing load does not skew timing:
+
+```bash
+beaker run trigger --integration-id <id> --agent <selected-agent> --dataset <name@revision> \
+  --config '{"greedy_rollout_concurrency": false, "harness_optimization": {"optimization_goal": "latency"}}' \
+  --json
+```
+
+To make it the default for every launch from `.beaker/beaker.yaml`:
+
+```yaml
+config_defaults:
+  greedy_rollout_concurrency: false
+  harness_optimization:
+    optimization_goal: latency
+```
+
+Latency mode is experimental. A candidate is kept only when it is measurably
+faster on TRAIN and its mean accuracy stays at or above 95% of both its
+parent's and the original baseline's. Keep the Integration's objective as the
+accuracy measure; do not add latency to the score. Lower cost alone cannot
+promote a candidate. The baseline runs three times over the full TRAIN split
+and each candidate up to twice, so expect more executions than a score run.
+With `--optimization-model`, each selected model runs its own latency
+optimization. Use this goal only when the developer asks to optimize speed or
+latency, and confirm it in `config.harness_optimization.optimization_goal`
+from `beaker run status <run-id> --json`.
+
 ## Experiment instructions
 
 Pass the developer's instructions as a per-run input:
@@ -264,8 +298,8 @@ Prefer typed flags whenever one exists. Use `--config` only for launch keys
 without a typed flag when the developer explicitly asks for them. For latency
 comparisons, follow the rollout concurrency guidance below.
 Supported keys include `spend_budget_usd`, `scorer_model`, `max_concurrency`,
-`greedy_rollout_concurrency`, `prompts_to_update`, and `extra` (opaque passthrough
-to the Integration setup via `SetupRuntime.config`).
+`greedy_rollout_concurrency`, `harness_optimization`, `prompts_to_update`, and
+`extra` (opaque passthrough to the Integration setup via `SetupRuntime.config`).
 Supported non-model `optimization_config` settings can
 also be supplied there. With `--optimization-model`, omit
 `optimization_config.optimization_models` from `--config` to avoid conflicting
@@ -295,13 +329,9 @@ beaker run trigger --integration-id <id> --agent <selected-agent> --dataset <nam
   --config '{"greedy_rollout_concurrency": false}' --json
 ```
 
-The rollout concurrency setting only controls scheduling. If the developer
-asks to optimize for latency, also set `harness_optimization.optimization_goal`
-to `"latency"` in the same JSON object:
-
-```json
-{"greedy_rollout_concurrency": false, "harness_optimization": {"optimization_goal": "latency"}}
-```
+The rollout concurrency setting only controls scheduling. To optimize for
+latency rather than only measure it, see
+[Latency optimization](#latency-optimization).
 
 Before interpreting timings from an existing comparison, check
 `config.greedy_rollout_concurrency` in `beaker run status <run-id> --json`.

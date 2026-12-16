@@ -184,6 +184,12 @@ Do not change the editable surface to make a comparison possible.
 For latency measurements across models, follow the
 [rollout concurrency guidance](references/cli-reference.md#rollout-concurrency-for-model-comparisons).
 
+Runs optimize the score by default. When the developer asks to make the agent
+faster, launch with the experimental latency goal
+(`harness_optimization.optimization_goal: latency` via `--config`). It keeps
+only faster candidates that retain at least 95% of the parent's and baseline's
+accuracy. See [latency optimization](references/cli-reference.md#latency-optimization).
+
 TRAIN drives optimization. Without model comparison, TEST measures the selected
 winner. Comparisons measure the unchanged setup and each model's seed and
 selected winner. Integration runs do not support optional controls for testing
@@ -223,7 +229,7 @@ state the exact:
 - selected project and Beaker agent;
 - remote GitHub branch;
 - dataset reference;
-- that this is agent optimization;
+- that this is agent optimization, and whether its goal is score or latency;
 - comparison models, when the developer asked for them;
 - experiment instructions, when supplied;
 - whether it passes `--single-rollout`; and
