@@ -235,6 +235,13 @@ Check each field that controls the hosted evaluator:
   The list gates required hosted values and allows them into repository candidate
   evaluation; storing a value in agent settings does not by itself allow it into
   the candidate child process.
+- Hosted sandboxes can only reach Beaker's API and the LLM providers. If a
+  hosted-reachable path calls another HTTPS service (a customer API, a search
+  endpoint), list its domain in `integrations.<id>.allowed_hosts`, for example
+  `["api.customer.com", "*.search.example.com"]`. Use bare lowercase domains:
+  no scheme, port or path. A `*.` prefix matches subdomains but not the domain
+  itself. DNS lookups and TLS on port 443 to any other host fail. Leave it out
+  when every call goes through Beaker's routed providers.
 - Leave `integrations.<id>.allow_web_research` unset (it defaults to `false`)
   unless the cases are problems whose answers cannot be found online, such as
   unsolved research problems or private, organization-specific tasks. When it is
