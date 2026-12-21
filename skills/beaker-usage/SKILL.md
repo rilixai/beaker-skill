@@ -6,9 +6,8 @@ description: >-
   evaluate or benchmark an agent, check for regressions, improve accuracy, optimize
   prompts, code/harness, or documents/playbooks, reduce latency or cost, improve
   determinism, compare or swap models, trace or debug agent failures, audit datasets,
-  labels, or scoring, continue a prior run, ship a winning PR, or launch, monitor,
-  pull, or cancel Beaker runs. Do not use to scaffold or repair a missing/broken
-  integration (use beaker-setup instead).
+  labels, or scoring, or launch, monitor, pull, or cancel Beaker runs. Do not use to
+  scaffold or repair a missing/broken integration (use beaker-setup instead).
 license: MIT
 metadata:
   version: "0.6.13"
