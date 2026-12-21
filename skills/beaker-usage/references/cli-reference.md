@@ -12,6 +12,7 @@
 - [Rollout concurrency for model comparisons](#rollout-concurrency-for-model-comparisons)
 - [Comparison-model flags](#comparison-model-flags)
 - [Run lifecycle](#run-lifecycle)
+- [Audit, debug, and trace commands](#audit-debug-and-trace-commands)
 - [Status exit codes](#status-exit-codes)
 - [Common failures](#common-failures)
 
@@ -374,6 +375,29 @@ beaker run pull <run-id> --output-dir .beaker/results/<run-id>
 
 Run-list filters include `--status`, `--trigger-reason`, `--limit` from 1
 through 100, and non-negative `--offset`.
+
+## Audit, debug, and trace commands
+
+```bash
+# Start a dataset & scoring audit (spends credits; confirm before starting).
+beaker dataset audit start <name@revision> --agent <selected-agent> \
+  [--budget-usd <usd>] [--branch <branch>] [--split train|test] \
+  [--no-agent-code] [--instructions "..." | --instructions-file <path>] --json
+
+# Check or watch an audit.
+beaker dataset audit status <audit-id> --agent <selected-agent> \
+  [--watch --poll-interval 15 --poll-timeout 45] --json
+
+# Read failure analysis and repair instructions for a run.
+beaker run debug <run-id> --agent <selected-agent> --json
+
+# Validate and inspect local trace captures.
+beaker trace doctor [--path .beaker/traces]
+beaker trace inspect <capture-path>
+```
+
+Dataset audit findings and proposed edits are reviewed and applied in the Beaker
+web app link printed by `dataset audit start`/`status`.
 
 ## Status exit codes
 

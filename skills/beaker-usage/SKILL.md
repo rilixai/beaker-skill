@@ -4,10 +4,10 @@ description: >-
   Operate an already-configured Beaker integration (when .beaker/ exists) or run
   hosted LLM/agent evaluation and optimization. Use when the developer asks to
   evaluate or benchmark an agent, check for regressions, improve accuracy, optimize
-  prompts, code/harness, or documents/playbooks, reduce latency or cost, improve
-  determinism, compare or swap models, trace or debug agent failures, audit datasets,
-  labels, or scoring, or launch, monitor, pull, or cancel Beaker runs. Do not use to
-  scaffold or repair a missing/broken integration (use beaker-setup instead).
+  prompts, code/harness, or documents/playbooks, reduce latency, compare or swap
+  faster/cheaper models, trace or debug agent failures, audit datasets, labels, or
+  scoring, or launch, monitor, pull, or cancel Beaker runs. Do not use to scaffold
+  or repair a missing/broken integration (use beaker-setup instead).
 license: MIT
 metadata:
   version: "0.6.13"
@@ -19,6 +19,23 @@ metadata:
 Operate the repository's connected Beaker integration through the `beaker`
 CLI. Keep this workflow operational: do not edit the integration, application, tests,
 datasets, CI/CD automation, or Beaker config merely to launch or manage a run.
+
+## What Beaker can do
+
+| Developer goal | Command / flag |
+|---|---|
+| Improve accuracy (prompts, code/harness, or documents/playbooks) | `beaker run trigger --dataset <name@revision>` |
+| Evaluate / benchmark unchanged setup or check regressions | `beaker run trigger --eval --dataset <name@revision>` |
+| Reduce latency while holding accuracy (≥95% of baseline/parent) | `beaker run trigger --config '{"harness_optimization":{"optimization_goal":"latency"}}'` |
+| Compare or swap faster / cheaper models | `beaker run trigger --optimization-model <provider:model>` (repeatable, 1–8) |
+| Audit dataset labels, tasks, or scoring rules | `beaker dataset audit start <name@revision>` / `status <audit-id>` |
+| Read failure analysis & repair guidance for a run | `beaker run debug <run-id> --json` |
+| Inspect or validate local LLM/tool traces | `beaker trace doctor` / `beaker trace inspect <capture-path>` |
+| Monitor, pull results, or cancel a run | `beaker run list` / `status` / `pull` / `cancel` |
+
+Use `--single-rollout` on `beaker run trigger` when the agent and scorer are
+already deterministic (no LLM call affects the score) to avoid redundant rollout
+cost.
 
 ## Version check
 
@@ -328,6 +345,24 @@ scaling the winning change or filter to a larger dataset, auditing remaining
 failing cases/labels, comparing a faster or cheaper model, or optimizing
 latency/cost now that accuracy held up). Do not create new log or report files
 in the repository unless the developer asks.
+
+## Audit datasets, debug failures, and inspect traces
+
+- **Audit a dataset revision** (checks for wrong labels, ambiguous rows, or
+  scoring bugs; spends credits — confirm with the developer before starting):
+  `beaker dataset audit start <name@revision> --agent <selected-agent> [--budget-usd <usd>] --json`,
+  then poll with `beaker dataset audit status <audit-id> --agent <selected-agent> --watch --poll-interval 15 --poll-timeout 45 --json`.
+  Findings are reviewed and applied in the Beaker web app.
+- **Read a run's failure analysis:** `beaker run debug <full-run-id> --agent <selected-agent> --json`
+  prints the run investigation and coding-agent repair instructions when an
+  analysis exists.
+- **Check or inspect local traces:** `beaker trace doctor [--path .beaker/traces]`
+  verifies the latest local capture is complete and
+  `beaker trace inspect <capture-path>` prints a normalized capture or receipt.
+  If tracing is not wired yet, use `$beaker-setup`.
+
+See [Audit, debug, and trace commands](references/cli-reference.md#audit-debug-and-trace-commands)
+for full flags.
 
 ## Cancel safely
 
