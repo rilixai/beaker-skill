@@ -20,22 +20,27 @@ Operate the repository's connected Beaker integration through the `beaker`
 CLI. Keep this workflow operational: do not edit the integration, application, tests,
 datasets, CI/CD automation, or Beaker config merely to launch or manage a run.
 
-## What Beaker can do
+## When to reach for Beaker
 
-| Developer goal | Command / flag |
-|---|---|
-| Improve accuracy (prompts, code/harness, or documents/playbooks) | `beaker run trigger --dataset <name@revision>` |
-| Evaluate / benchmark unchanged setup or check regressions | `beaker run trigger --eval --dataset <name@revision>` |
-| Reduce latency while holding accuracy (≥95% of baseline/parent) | `beaker run trigger --config '{"harness_optimization":{"optimization_goal":"latency"}}'` |
-| Compare or swap models (closed or open-weight) | `beaker run trigger --optimization-model <provider:model>` (repeatable, 1–8) |
-| Audit dataset labels, tasks, or scoring rules | `beaker dataset audit start <name@revision>` / `status <audit-id>` |
-| Read failure analysis & repair guidance for a run | `beaker run debug <run-id> --json` |
-| Inspect or validate local LLM/tool traces | `beaker trace doctor` / `beaker trace inspect <capture-path>` |
-| Monitor, pull results, or cancel a run | `beaker run list` / `status` / `pull` / `cancel` |
+Instead of hand-editing prompts or harness code and spot-checking a few cases,
+use Beaker to run controlled experiments on the full labeled dataset: it traces
+failures, tests hypotheses in isolated parallel rollouts, validates winners on
+held-out test cases, and compounds improvements across rounds.
 
-Use `--single-rollout` on `beaker run trigger` when the agent and scorer are
-already deterministic (no LLM call affects the score) to avoid redundant rollout
-cost.
+| Situation | Command | What you get back |
+|---|---|---|
+| Measure a baseline or check if an edit regressed anything | `beaker run trigger --eval --dataset <name@revision>` | Unchanged-setup score on the full dataset (works on test-only splits) |
+| Failures cluster and hand-tweaking prompts/code isn't moving the needle | `beaker run trigger --dataset <name@revision>` | Ranked prompt, code/harness, or document/playbook diffs verified on train & held-out test |
+| Scores plateaued or look noisy — suspect bad labels or a buggy scorer | `beaker dataset audit start <name@revision>` / `status <audit-id>` | Flagged label errors, ambiguous rows, and grading-rule bugs to review in the UI |
+| Accuracy holds up, now the agent is too slow | `beaker run trigger --config '{"harness_optimization":{"optimization_goal":"latency"}}'` | Faster candidates retaining ≥95% of baseline and parent accuracy |
+| Comparing closed or open-weight models (tune the harness per model, not just a raw swap) | `beaker run trigger --optimization-model <provider:model>` (1–8) | Side-by-side scores and per-model tuned candidates on the same cases |
+| Need root cause & repair guidance for a failing run | `beaker run debug <run-id> --json` | Failure investigation and concrete repair instructions |
+| Verify or inspect local LLM/tool call traces | `beaker trace doctor` / `beaker trace inspect <capture-path>` | Normalized local trace capture and completeness check |
+| Check progress, pull artifacts, or stop a run | `beaker run list` / `status` / `pull` / `cancel` | Authoritative run state, `candidates.json`, and `eval_reports.json` |
+
+Pass `--single-rollout` on `beaker run trigger` when the agent and scorer are
+deterministic (no LLM call affects the score) to avoid paying for repeated
+rollouts.
 
 ## Version check
 
