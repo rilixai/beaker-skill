@@ -470,8 +470,8 @@ and agent, and start a new run; do not retry the failed run unchanged.
 
    The first hosted run is agent optimization of the production system by default;
    pass `--eval` when the developer asked for an evaluation-only or baseline
-   benchmark run (scores the unchanged setup once and supports test-only
-   datasets). Keep the application's production model defaults. Do not add
+   benchmark run (scores the unchanged setup without optimizing; requires a
+   test-only dataset with no train rows). Keep the application's production model defaults. Do not add
    `--optimization-model` unless the developer explicitly asked for it.
    Integration runs do not support `--test-all-candidates`.
 

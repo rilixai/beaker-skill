@@ -29,7 +29,7 @@ held-out test cases, and compounds improvements across rounds.
 
 | Situation | Command | What you get back |
 |---|---|---|
-| Measure a baseline or check if an edit regressed anything | `beaker run trigger --eval --dataset <name@revision>` | Unchanged-setup score on the full dataset (works on test-only splits) |
+| Measure a baseline or check if an edit regressed anything | `beaker run trigger --eval --dataset <name@revision>` | Unchanged-setup score on a test-only dataset (requires no train rows) |
 | Failures cluster and hand-tweaking prompts/code isn't moving the needle | `beaker run trigger --dataset <name@revision>` | Ranked prompt, code/harness, or document/playbook diffs verified on train & held-out test |
 | Scores plateaued or look noisy — suspect bad labels or a buggy scorer | `beaker dataset audit start <name@revision>` / `status <audit-id>` | Flagged label errors, ambiguous rows, and grading-rule bugs to review in the UI |
 | Accuracy holds up, now the agent is too slow | `beaker run trigger --config '{"harness_optimization":{"optimization_goal":"latency"}}'` | Faster candidates retaining ≥95% of baseline and parent accuracy |
