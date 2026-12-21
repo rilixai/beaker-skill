@@ -5,8 +5,8 @@ description: >-
   benchmarking, tracing, and optimization. Use when the developer wants to configure
   Beaker, or wants to evaluate or benchmark an agent, improve accuracy, optimize
   prompts, code/harness, or documents/playbooks, reduce latency, compare or swap
-  faster/cheaper models, trace or debug agent failures, or audit datasets, labels,
-  and scoring on real labeled data. Keep tooling under .beaker and preserve
+  models (closed or open-weight), trace or debug agent failures, or audit datasets,
+  labels, and scoring on real labeled data. Keep tooling under .beaker and preserve
   production behavior. Do not use for already-configured integrations (use
   beaker-usage) or general non-LLM coding tasks.
 license: MIT
