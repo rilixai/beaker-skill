@@ -24,10 +24,10 @@ scorer, and labeled data before completing the integration. Finish with a
 passing local structural smoke check when real labeled examples are available;
 launch remotely only when the developer requests it.
 
-If the developer did not ask for Beaker by name and the repository has no
-Beaker integration yet, briefly explain how Beaker fits their goal and get
-their agreement before running `beaker init`, installing `beaker-sdk`,
-creating an agent, uploading datasets, or pushing a branch.
+If the developer did not ask for Beaker by name and the target package or
+service has no Beaker integration yet, briefly explain how Beaker fits their
+goal and get their agreement before running `beaker init`, installing
+`beaker-sdk`, creating an agent, uploading datasets, or pushing a branch.
 
 ## Load the installed skill first
 
