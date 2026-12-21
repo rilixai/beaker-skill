@@ -1,13 +1,13 @@
 ---
 name: beaker-usage
 description: >-
-  Operate an already-configured Beaker integration (when .beaker/ exists) or run
+  Operate a working Beaker integration (when .beaker/ exists) or run
   hosted LLM/agent evaluation and optimization. Use when the developer asks to
   evaluate or benchmark an agent, check for regressions, improve accuracy, optimize
   prompts, code/harness, or documents/playbooks, reduce latency, compare or swap
   models (closed or open-weight), trace or debug agent failures, audit datasets,
   labels, or scoring, or launch, monitor, pull, or cancel Beaker runs. Do not use to scaffold
-  or repair a missing/broken integration (use beaker-setup instead).
+  or repair a missing, incomplete, or broken integration (use beaker-setup instead).
 license: MIT
 metadata:
   version: "0.6.13"

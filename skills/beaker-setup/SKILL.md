@@ -1,14 +1,15 @@
 ---
 name: beaker-setup
 description: >-
-  Set up a Python repository with Beaker for automated LLM and AI agent evaluation,
-  benchmarking, tracing, and optimization. Use when the developer wants to configure
-  Beaker, or wants to evaluate or benchmark an agent, improve accuracy, optimize
-  prompts, code/harness, or documents/playbooks, reduce latency, compare or swap
-  models (closed or open-weight), trace or debug agent failures, or audit datasets,
-  labels, and scoring on real labeled data. Keep tooling under .beaker and preserve
-  production behavior. Do not use for already-configured integrations (use
-  beaker-usage) or general non-LLM coding tasks.
+  Set up or repair a Python repository's Beaker integration for automated LLM and
+  AI agent evaluation, benchmarking, tracing, and optimization. Use when the
+  developer wants to configure Beaker, repair a broken or incomplete integration,
+  or wants to evaluate or benchmark an agent, improve accuracy, optimize prompts,
+  code/harness, or documents/playbooks, reduce latency, compare or swap models
+  (closed or open-weight), trace or debug agent failures, or audit datasets,
+  labels, and scoring on real labeled data. Keep tooling under .beaker and
+  preserve production behavior. Do not use to operate an already-working
+  integration (use beaker-usage) or for general non-LLM coding tasks.
 license: MIT
 metadata:
   version: "0.6.13"
