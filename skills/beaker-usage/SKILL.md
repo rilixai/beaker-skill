@@ -1,6 +1,13 @@
 ---
 name: beaker-usage
-description: Operate an already-configured Beaker integration. Use when the developer asks to launch agent optimization over a repository or named-resource editable surface, provide experiment instructions, choose a GitHub branch or dataset, pass optional comparison models, verify hosted required environment variables, list or inspect runs, monitor status, download results, or cancel a run. Do not use to scaffold, convert, or repair the Beaker integration; use beaker-setup for setup work.
+description: >-
+  Operate a working Beaker integration (when .beaker/ exists) or run
+  hosted LLM/agent evaluation and optimization. Use when the developer asks to
+  evaluate or benchmark an agent, check for regressions, improve accuracy, optimize
+  prompts, code/harness, or documents/playbooks, reduce latency, compare or swap
+  models (closed or open-weight), trace or debug agent failures, audit datasets,
+  labels, or scoring, or launch, monitor, pull, or cancel Beaker runs. Do not use to scaffold
+  or repair a missing, incomplete, or broken integration (use beaker-setup instead).
 license: MIT
 metadata:
   version: "0.6.13"
@@ -12,6 +19,28 @@ metadata:
 Operate the repository's connected Beaker integration through the `beaker`
 CLI. Keep this workflow operational: do not edit the integration, application, tests,
 datasets, CI/CD automation, or Beaker config merely to launch or manage a run.
+
+## When to reach for Beaker
+
+Instead of hand-editing prompts or harness code and spot-checking a few cases,
+use Beaker to run controlled experiments on the full labeled dataset: it traces
+failures, tests hypotheses in isolated parallel rollouts, validates winners on
+held-out test cases, and compounds improvements across rounds.
+
+| Situation | Command | What you get back |
+|---|---|---|
+| Measure a baseline or check if an edit regressed anything | `beaker run trigger --eval --dataset <name@revision>` | Unchanged-setup score on a test-only dataset (requires no train rows) |
+| Failures cluster and hand-tweaking prompts/code isn't moving the needle | `beaker run trigger --dataset <name@revision>` | Ranked prompt, code/harness, or document/playbook diffs verified on train & held-out test |
+| Scores plateaued or look noisy — suspect bad labels or a buggy scorer | `beaker dataset audit start <name@revision>` / `status <audit-id>` | Flagged label errors, ambiguous rows, and grading-rule bugs to review in the UI |
+| Accuracy holds up, now the agent is too slow | `beaker run trigger --config '{"harness_optimization":{"optimization_goal":"latency"}}'` | Faster candidates retaining ≥95% of baseline and parent accuracy |
+| Comparing closed or open-weight models (tune the harness per model, not just a raw swap) | `beaker run trigger --optimization-model <provider:model>` (1–8) | Side-by-side scores and per-model tuned candidates on the same cases |
+| Need root cause & repair guidance for a failing run | `beaker run debug <run-id> --json` | Failure investigation and concrete repair instructions |
+| Verify or inspect local LLM/tool call traces | `beaker trace doctor` / `beaker trace inspect <capture-path>` | Normalized local trace capture and completeness check |
+| Check progress, pull artifacts, or stop a run | `beaker run list` / `status` / `pull` / `cancel` | Authoritative run state, `candidates.json`, and `eval_reports.json` |
+
+Pass `--single-rollout` on `beaker run trigger` when the agent and scorer are
+deterministic (no LLM call affects the score) to avoid paying for repeated
+rollouts.
 
 ## Version check
 
@@ -314,8 +343,31 @@ beaker run pull <full-run-id> --output-dir .beaker/results/<full-run-id>
 
 Check the destination first. Do not overwrite an existing result directory
 without permission. The command writes `candidates.json` and
-`eval_reports.json`; summarize their paths and the important outcome rather
-than dumping large JSON bodies into chat.
+`eval_reports.json`; summarize their paths, the measured outcome (before/after
+for optimization runs, or baseline score for evaluation-only runs),
+and one concrete suggested next experiment grounded in the result (for example:
+scaling the winning change or filter to a larger dataset, auditing remaining
+failing cases/labels, comparing a faster or cheaper model, or optimizing
+latency/cost now that accuracy held up). Do not create new log or report files
+in the repository unless the developer asks.
+
+## Audit datasets, debug failures, and inspect traces
+
+- **Audit a dataset revision** (checks for wrong labels, ambiguous rows, or
+  scoring bugs; spends credits — confirm with the developer before starting):
+  `beaker dataset audit start <name@revision> --agent <selected-agent> [--budget-usd <usd>] --json`,
+  then poll with `beaker dataset audit status <audit-id> --agent <selected-agent> --watch --poll-interval 15 --poll-timeout 45 --json`.
+  Findings are reviewed and applied in the Beaker web app.
+- **Read a run's failure analysis:** `beaker run debug <full-run-id> --agent <selected-agent> --json`
+  prints the run investigation and coding-agent repair instructions when an
+  analysis exists.
+- **Check or inspect local traces:** `beaker trace doctor [--path .beaker/traces]`
+  verifies the latest local capture is complete and
+  `beaker trace inspect <capture-path>` prints a normalized capture or receipt.
+  If tracing is not wired yet, use `$beaker-setup`.
+
+See [Audit, debug, and trace commands](references/cli-reference.md#audit-debug-and-trace-commands)
+for full flags.
 
 ## Cancel safely
 
@@ -384,6 +436,8 @@ For a launch, report the remote branch, dataset, that this is agent
 optimization, comparison models when applicable, full run ID, initial status,
 and UI URL. For status or cancellation,
 report the full run ID and authoritative state. For pulled results, report the
-destination and a concise result summary.
+destination; for pulled or completed results, include a concise outcome summary
+(before/after for optimization runs, or baseline score for evaluation-only runs)
+and one grounded next-experiment suggestion based on what the run measured.
 When talking to the developer, refer to runs as "run" or "experiment" (for example, `beaker run`).
 Call the named target the Beaker agent and the run type agent optimization.

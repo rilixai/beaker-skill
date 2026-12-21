@@ -43,6 +43,7 @@ Install globally for a specific agent:
 ```bash
 npx skills add rilixai/beaker-skill --skill beaker-setup --agent cursor --global --yes
 npx skills add rilixai/beaker-skill --skill beaker-setup --agent devin --global --yes
+npx skills add rilixai/beaker-skill --skill beaker-setup --agent antigravity --global --yes
 ```
 
 GitHub CLI 2.90 or newer:
