@@ -10,8 +10,8 @@ description: >-
   non-LLM coding tasks.
 license: MIT
 metadata:
-  version: "0.6.11"
-  beaker_sdk_version: "0.6.11"
+  version: "0.6.13"
+  beaker_sdk_version: "0.6.13"
 ---
 
 # Beaker setup
@@ -31,14 +31,14 @@ a fresh session instead of continuing with stale instructions.
 
 ## Version check
 
-This skill (0.6.11) is written for beaker-sdk 0.6.11. The skill and the SDK are
+This skill (0.6.13) is written for beaker-sdk 0.6.13. The skill and the SDK are
 released in lockstep with the same version number, so any difference between
 them means one side is stale. Before the happy path, run `beaker --version`
-(or `uvx --from 'beaker-sdk>=0.6.11' beaker --version` while Beaker is not yet
-installed in the project). If the installed CLI is older than 0.6.11, or does
+(or `uvx --from 'beaker-sdk>=0.6.13' beaker --version` while Beaker is not yet
+installed in the project). If the installed CLI is older than 0.6.13, or does
 not recognize `--version`, upgrade `beaker-sdk` through the project's
 development-dependency workflow before continuing; older CLIs may lack commands
-or flags this skill relies on. If the CLI is newer than 0.6.11, this skill is
+or flags this skill relies on. If the CLI is newer than 0.6.13, this skill is
 stale: run `npx skills update beaker-setup` and `npx skills update
 beaker-usage`, then reload the skill as described above. Do not work around a
 mismatch by guessing at CLI behavior.
@@ -58,8 +58,9 @@ Follow this order. The rest of this skill and `references/` are constraints and 
 9. Relay newly discovered GitHub, labeled-data, and credential actions verbatim as soon as `beaker onboarding status` reports them; ask the developer to begin immediately while you continue independent work.
 10. Upload or select the labeled dataset, retain its immutable `name@revision` or artifact id, pass that same selector explicitly to smoke and launch, confirm hosted env values with `beaker agent env check`, and validate with `beaker run smoke --strict`. Do not commit an org-specific dataset selector to YAML by default.
 11. Commit and push once, after config and dataset are final, to `beaker/<YYYYMMDD-HHMM>-<agent-name>`.
-12. Launch the first hosted run with `beaker run trigger` only when the developer asks. Do not pass `--optimization-model` unless they explicitly asked to compare models. Pass `--single-rollout` when the agent and scorer are deterministic (no LLM call affects the score). As soon as it starts, tell the developer setup is finished, name the run state, and make clear remaining wait is for the hosted run.
-13. Run `beaker onboarding status` after each completed step above (never after read-only probes).
+12. Run `beaker agent build` to build the pushed commit's image and wait (can take several minutes; if it times out or exits 3, run it again to rejoin). On Failed, run `beaker agent build-status`, fix what its error and build log show, push to the same branch, and build again until Ready.
+13. Launch the first hosted run with `beaker run trigger` only when the developer asks. Do not pass `--optimization-model` unless they explicitly asked to compare models. Pass `--single-rollout` when the agent and scorer are deterministic (no LLM call affects the score). As soon as it starts, tell the developer setup is finished, name the run state, and make clear remaining wait is for the hosted run.
+14. Run `beaker onboarding status` after each completed step above (never after read-only probes).
 
 ## Onboarding loop
 
@@ -69,13 +70,15 @@ Follow this order. The rest of this skill and `references/` are constraints and 
 - Complete repository and agent discovery in **Start safely** first; status
   searches upward from `cwd` and does not discover nested configs below Git root.
 - Run it after each completed step (`init`, dependency install, meaningful
-  integration edit, `agent setup`, push, dataset selection, smoke, trigger) and
-  follow its single returned `next.action`. Never ask the developer what to do
-  next before consulting it.
+  integration edit, `agent setup`, push, build, dataset selection, smoke,
+  trigger) and follow its single returned `next.action`. Never ask the developer
+  what to do next before consulting it.
 - Relay only newly discovered `blocked_on_developer` items verbatim, batching
-  them and continuing independent agent-owned work in parallel. Do not push
-  (`integration_pushed`) while `dataset_available` or `required_env_configured`
-  is incomplete; wait once no earlier agent work remains.
+  them and continuing independent agent-owned work in parallel. Complete
+  `dataset_available` and `required_env_configured` before `integration_pushed`;
+  wait once no earlier agent work remains. `integration_built` follows the push
+  and is the final blocking agent-owned step (`beaker agent build` must reach
+  Ready for the pushed commit).
 - An `unknown` step never means the developer must act. Stop and wait only when
   `next` itself is developer-owned; finish when `next.id` is `null`.
 - Communicate in plain English, concise and free of internal jargon.

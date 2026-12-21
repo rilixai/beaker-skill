@@ -9,8 +9,8 @@ description: >-
   repair a missing/broken integration (use beaker-setup instead).
 license: MIT
 metadata:
-  version: "0.6.11"
-  beaker_sdk_version: "0.6.11"
+  version: "0.6.13"
+  beaker_sdk_version: "0.6.13"
 ---
 
 # Beaker usage
@@ -21,11 +21,11 @@ datasets, CI/CD automation, or Beaker config merely to launch or manage a run.
 
 ## Version check
 
-This skill (0.6.11) is written for beaker-sdk 0.6.11; skill and SDK share one
+This skill (0.6.13) is written for beaker-sdk 0.6.13; skill and SDK share one
 version number and release together. Run `beaker --version` first. If the CLI
-is older than 0.6.11 or does not recognize `--version`, upgrade `beaker-sdk`
+is older than 0.6.13 or does not recognize `--version`, upgrade `beaker-sdk`
 through the project's development-dependency workflow. If it is newer than
-0.6.11, run `npx skills update beaker-usage` and `npx skills update
+0.6.13, run `npx skills update beaker-usage` and `npx skills update
 beaker-setup`, then reload the skill before continuing.
 
 Read [cli-reference.md](references/cli-reference.md) when constructing a launch,
@@ -190,6 +190,12 @@ Do not change the editable surface to make a comparison possible.
 For latency measurements across models, follow the
 [rollout concurrency guidance](references/cli-reference.md#rollout-concurrency-for-model-comparisons).
 
+Runs optimize the score by default. When the developer asks to make the agent
+faster, launch with the experimental latency goal
+(`harness_optimization.optimization_goal: latency` via `--config`). It keeps
+only faster candidates that retain at least 95% of the parent's and baseline's
+accuracy. See [latency optimization](references/cli-reference.md#latency-optimization).
+
 TRAIN drives optimization. Without model comparison, TEST measures the selected
 winner. Comparisons measure the unchanged setup and each model's seed and
 selected winner. Integration runs do not support optional controls for testing
@@ -229,7 +235,7 @@ state the exact:
 - selected project and Beaker agent;
 - remote GitHub branch;
 - dataset reference;
-- that this is agent optimization;
+- that this is agent optimization, and whether its goal is score or latency;
 - comparison models, when the developer asked for them;
 - experiment instructions, when supplied;
 - whether it passes `--single-rollout`; and
