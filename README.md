@@ -38,7 +38,7 @@ an older copy, reload the skill or start a fresh session before onboarding.
 > upstream at
 > [vercel-labs/skills#1352](https://github.com/vercel-labs/skills/issues/1352).
 
-Install globally for a specific agent (works with Devin, Cursor, Claude Code, Codex, Antigravity, and any Agent Skills-compatible host):
+Install globally for a specific agent:
 
 ```bash
 npx skills add rilixai/beaker-skill --skill beaker-setup --agent cursor --global --yes
