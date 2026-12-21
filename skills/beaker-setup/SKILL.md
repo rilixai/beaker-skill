@@ -1,13 +1,14 @@
 ---
 name: beaker-setup
 description: >-
-  Set up a Python repository with Beaker for automated LLM and AI agent evaluation
-  and optimization. Use when the developer wants to configure Beaker, or wants to
-  improve an AI agent's accuracy, prompts, code/harness, latency, cost, or
-  determinism, compare or swap models, or audit datasets, labels, and scoring on
-  real labeled data. Keep tooling under .beaker and preserve production behavior.
-  Do not use for already-configured integrations (use beaker-usage) or general
-  non-LLM coding tasks.
+  Set up a Python repository with Beaker for automated LLM and AI agent evaluation,
+  benchmarking, tracing, and optimization. Use when the developer wants to configure
+  Beaker, or wants to evaluate or benchmark an agent, improve accuracy, optimize
+  prompts, code/harness, or documents/playbooks, reduce latency or cost, improve
+  determinism, compare or swap models, trace or debug agent failures, or audit
+  datasets, labels, and scoring on real labeled data. Keep tooling under .beaker and
+  preserve production behavior. Do not use for already-configured integrations (use
+  beaker-usage) or general non-LLM coding tasks.
 license: MIT
 metadata:
   version: "0.6.13"
@@ -52,7 +53,7 @@ Follow this order. The rest of this skill and `references/` are constraints and 
 3. Select that project's existing Beaker config, or enter the project root and run `beaker init`.
 4. Check `integrations.<id>.source_dir` right away: it must be the project's Git-root-relative directory (e.g. `services/invoices`), and `"."` only when the project is the Git root. Fix it immediately if it disagrees.
 5. Install the `beaker-sdk` dependency command `beaker init` printed, in the project's development/tooling dependency group.
-6. After initial discovery, batch all currently known unresolved decisions together (metric to optimize, labeled-data source, dataset size, agent name, judge model, required credentials). Keep doing independent discovery and implementation while the developer responds.
+6. After initial discovery, batch all currently known unresolved decisions together (metric to optimize, labeled-data source, dataset size, agent name, judge model, required credentials). Batching is best effort — do not wait for exhaustive discovery; ask later decisions as they arise and keep doing independent discovery and implementation while the developer responds.
 7. Replace every `TODO(beaker)` in the integration and wire the real model call.
 8. Run `beaker agent setup "<Agent Name>"` (add `--integration-id <id>` when the config has several integrations). Setup records the agent key in `integrations.<id>.agent_key`. A name the developer supplied is approval; do not ask again.
 9. Relay newly discovered GitHub, labeled-data, and credential actions verbatim as soon as `beaker onboarding status` reports them; ask the developer to begin immediately while you continue independent work.
@@ -106,8 +107,9 @@ git push -u origin HEAD
 Stage only intentional integration files (config, target, `.beaker/.gitignore`,
 dependency/lockfiles, deliberate tracing/seam); never stage secrets or whole
 directories. Never push to `main`/`master`/default branch or open a PR unless
-asked. If the archive exceeds 100 MB compressed (512 MB uncompressed, or 64 MB
-per file) or you are retrying on a branch <1 hour old, follow
+asked. Report the branch you pushed. If the archive exceeds 100 MB compressed
+(512 MB uncompressed, or 64 MB per file) or you are retrying on a branch <1 hour
+old, follow
 [Integration branch and archive size](references/validation-and-handoff.md#integration-branch-and-archive-size).
 
 ## Isolation, tests, and CI
@@ -119,15 +121,17 @@ Treat Beaker as development/evaluation tooling, not an application runtime:
 - Leave existing datasets where they live; stage any JSONL conversions in an OS
   temp dir, upload, and clean up — never save generated datasets in the repo.
 - Never import or initialize Beaker from production entrypoints or route normal
-  traffic through Beaker. Edit application code only when `.beaker/` helpers
-  cannot reuse an existing interface, adding only a minimal optional seam with
-  unchanged defaults (except narrowly scoped `current_trace()` wiring).
+  traffic through Beaker. Before changing application code, explain why `.beaker/`
+  helpers are insufficient; do not refactor production code for Beaker, and add
+  only a minimal optional seam with unchanged defaults (except narrowly scoped
+  `current_trace()` wiring).
 - **No tests, no test-suite runs, no CI/CD automation:** never create or edit
   test files, fixtures, snapshots, CI workflows, pre-commit hooks, or
   `Makefile`/script targets for Beaker, and do not run the repo's test suite
   during onboarding (existing linters/formatters on changed files are fine;
-  read existing tests as read-only evidence). Smoke and hosted runs are the
-  validation path.
+  read existing tests as read-only evidence). If the developer explicitly asks
+  for a test or pipeline job, build only what they asked for. Smoke and hosted
+  runs are the validation path.
 
 ## Start safely and reuse existing integrations
 
@@ -136,17 +140,23 @@ Treat Beaker as development/evaluation tooling, not an application runtime:
 2. Filter agents to an exact `github_repository` match. If one matches the task,
    use its `beaker_config_path` and enter its `integrations.<id>.source_dir`. If
    several match, ask which target to use.
-3. **Reuse shipped integrations:** if `.beaker/` already holds a working
-   integration (e.g. a cookbook fork), reuse it unless asked otherwise — no
-   `beaker init`, no rewrite, no PR. Run `beaker agent setup --repo <owner/name>`
-   (or a new name if the shipped `agent_key` points to another repo), select the
-   dataset, smoke, push only what `onboarding status` asks for, then launch.
+3. **Reuse shipped integrations (never overwrite):** never overwrite an existing
+   integration or populated config — fill an incomplete integration instead. If
+   `.beaker/` already holds a working integration (e.g. a cookbook fork), reuse
+   it unless asked otherwise (no `beaker init`, no rewrite, no PR). `onboarding
+   status` only accepts an agent bound to this checkout's `origin` (or sole
+   GitHub remote) with matching `beaker_config_path`; run
+   `beaker agent setup "<New Agent Name>" --repo <owner/name>` if the shipped
+   `agent_key` points to another repo, then select the dataset, smoke, push only
+   what `onboarding status` asks for, and launch.
 4. **New setup:** if no config applies, inspect the repo (`pyproject.toml`,
    prompts, model/agent calls, evals, labeled fixtures), enter the target
    project root, and run `beaker init --print` then `beaker init` (use global
    `--config-file` / `BEAKER_CONFIG_FILE` only if the developer wants a custom
-   path, and `--target` for a non-default module). Install the printed dev
-   dependency.
+   path, and `--agent-key`, `--target`, `--integration-id` for explicit values;
+   pass `--target path/to/integration.py` or `--target module:attribute` to
+   register an Integration outside the default file — `init` does not scan the
+   repo). Install the printed dev dependency.
 5. Keep `--integration-id <id>` consistent across `agent setup`, `onboarding
    status`, `agent env check`, `run smoke`, and `run trigger` (`default_integration`
    applies when omitted). `source_dir` is always Git-root-relative;
@@ -164,9 +174,10 @@ Export a module-level `integration = Integration(...)` under `.beaker/` with
 
 - **`run_setup.row_model` & `load_cases(row, *, runtime)`:** declare the real
   typed dataset row; yield `Case(id=..., input=..., expected=...)` with unique
-  IDs. Stage input files via `runtime.case_files_dir(case_id)` and `CaseFile`.
-  Open setup clients in async context manager `prepare_run(*, runtime)`; setup
-  state does not transfer to `run_case`.
+  IDs. Stage input files via `runtime.case_files_dir(case_id)` and `CaseFile`
+  (candidates can read every file in `Case.files` — keep answer keys and hidden
+  checks scorer-only). Open setup clients in async context manager
+  `prepare_run(*, runtime)`; setup state does not transfer to `run_case`.
 - **`run_case(*, case_input, runtime)`:** call the real candidate application
   and return compact JSON `CaseResult(output=..., output_kind=...)`. Let fatal
   errors propagate (use `RetryableCaseError` only when retries may succeed);
@@ -175,8 +186,9 @@ Export a module-level `integration = Integration(...)` under `.beaker/` with
   `asyncio.get_running_loop().time()`.
 - **`score_case(*, case, result, case_files_dir)`:** return
   `CaseScore(objective=..., field_scores=..., checks=...)` with passing and
-  failing checks. Ask which metric/weights to optimize when multiple are
-  plausible, while continuing independent wiring. Never invent labeled data.
+  failing checks. A single clearly established metric needs no confirmation; ask
+  which metric/weights to optimize when multiple are plausible, while continuing
+  independent wiring. Never invent labeled data.
 - **Concurrency:** Beaker runs cases concurrently in one evaluator process.
   Check for process-global mutable state; if present, isolate each case in a
   fresh subprocess under `.beaker/` instead of adding a global lock or
@@ -184,8 +196,10 @@ Export a module-level `integration = Integration(...)` under `.beaker/` with
 - **Editable surface (`targets`):** use `targets=repository()` (or narrowed
   paths relative to `source_dir`) for code/prompt optimization,
   `targets=documents(groups=(...))` for runtime document stores, or both only
-  when one candidate must change both together. Use `Integration(open_candidate=...)`
-  for per-candidate shared setup. Never move scoring policy out of `.beaker/`.
+  when one candidate must change both together. Preserve the declared editable
+  surface; never change it just to enable a run. Use
+  `Integration(open_candidate=...)` for per-candidate shared setup. Never move
+  scoring policy out of `.beaker/`.
 
 Read [datasets-and-integration.md](references/datasets-and-integration.md) for
 typed rows, error classification, timing, concurrency/subprocess checklists,
@@ -213,12 +227,19 @@ model injection, LLM-as-a-judge (`scoring_inference_target()` + fixed
    (it opens the browser and polls — relay the URL verbatim and never kill,
    background, or loop-retry it).
 2. **Select/create agent:** run `beaker agent setup "<Agent Name>"` (add
-   `--repo <owner/name>` only when associating a repo; confirm new names first,
-   never invent a generic repo-named agent). Tell the developer which agent was
-   selected before uploading data or launching.
-3. **Hosted credentials:** declare non-optional env var names in
-   `integrations.<id>.required_env` (names only, never values; local `.beaker/.env`
-   is not hosted) and verify with:
+   `--repo <owner/name>` only when associating a repo — note `--repo` implicitly
+   triggers the browser-blocking GitHub connect flow if the App is not yet
+   installed; confirm new names first, never invent a generic repo-named agent).
+   Treat the selected agent as the direct owner of its runs and history; create
+   another agent only for a confirmed, distinct optimization target. Tell the
+   developer which agent was selected before uploading data or launching.
+3. **Hosted credentials:** `beaker agent setup` records the agent in
+   `beaker.yaml` but does not provision runtime secrets (runtime API keys come
+   from Settings -> Credentials -> API keys, e.g. `$BEAKER_API_KEY` for
+   developer-owned CI; local provider/customer secrets may still live in
+   `.beaker/.env`). Declare non-optional env var names in
+   `integrations.<id>.required_env` (names only, never values; local
+   `.beaker/.env` is not hosted) and verify with:
 
    ```bash
    beaker agent env check --integration-id <id> --agent <selected-agent>
@@ -240,8 +261,8 @@ model injection, LLM-as-a-judge (`scoring_inference_target()` + fixed
    `beaker trace inspect` (best effort; never block the push on a tracing warning).
 
 Read [validation-and-handoff.md](references/validation-and-handoff.md) for
-file-backed attachment assertions, parallel hazard checks, the completion
-checklist, and the final handoff report.
+file-backed attachment assertions and `Case.files` leakage rules, parallel
+hazard checks, the completion checklist, and the final handoff report.
 
 ## Non-negotiable rules
 
@@ -254,12 +275,13 @@ checklist, and the final handoff report.
 - **Terminology:** call the named target the **Beaker agent** and the run type
   **agent optimization**; do not use "the agent" for both.
 - **Loop & autonomy:** always consult `beaker onboarding status` before asking
-  what to do next; commit and push `integration_pushed` yourself to
-  `beaker/<YYYYMMDD-HHMM>-<agent-name>` (never default branch) without asking
-  unless autonomous actions were disallowed.
+  what to do next; treat `beaker dataset upload` and `beaker agent env ...` as
+  authorized partner operations once preconditions are met; commit and push
+  `integration_pushed` yourself to `beaker/<YYYYMMDD-HHMM>-<agent-name>` (never
+  default branch) without asking unless autonomous actions were disallowed.
 - **Isolation:** keep Beaker under `.beaker/` and in dev dependencies; add no
-  tests, test-suite runs, or CI/CD automation; never write secrets outside
-  `.beaker/.env` (use `--value-stdin` for hosted secrets).
+  tests, test-suite runs, or CI/CD automation unless explicitly requested; never
+  write secrets outside `.beaker/.env` (use `--value-stdin` for hosted secrets).
 - **Clients, judges & tracing:** never wrap clients in transparent proxies,
   `__getattr__` forwarders, or monkeypatches (only framework-specific
   type-preserving adapters that pass the app's type check); scope tracing to
@@ -267,6 +289,6 @@ checklist, and the final handoff report.
   `scoring_inference_target()` + approved fixed `scorer_model` for LLM judges,
   and omit both for deterministic scorers.
 - **Launch & web research:** omit `--optimization-model` unless comparing
-  models; never pass tags/SHAs to `--ref` (remote branches only); keep
-  `allow_web_research` off by default and never enable it when answers/benchmarks
-  exist online.
+  models; never pass `--test-all-candidates` (unsupported on Integration runs)
+  or tags/SHAs to `--ref` (remote branches only); keep `allow_web_research` off
+  by default and never enable it when answers/benchmarks exist online.

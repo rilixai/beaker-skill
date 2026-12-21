@@ -483,3 +483,5 @@ before the final integration push.
   conditioned on seed content hashes and optional versions. Do not auto-apply
   it. Both target kinds support explicitly requested model comparison when the
   client can run the selected models.
+- **Preserve the selected editable surface:** Never change the declared
+  repository or document targets just to enable a run.
