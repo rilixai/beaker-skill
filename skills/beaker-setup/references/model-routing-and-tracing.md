@@ -137,12 +137,16 @@ its supported model override. Keep the initial routing choice independent of
 comparison readiness. Preparing an override does not select a comparison model
 or authorize a comparison run.
 
-The one narrow exception is **tracing integration**: application model call
-sites may import `beaker.tracing` and configure supported instrumentation. This
-is safe because `current_trace()` returns a `NoopTrace` when no capture is active
-(no spans, exporter, or network), and Beaker remains a development/tooling
-dependency. This exception does not permit Beaker imports for model selection,
-gateway construction, or routing.
+The one narrow exception is **tracing integration** (see [Where to place tracing
+wiring](#where-to-place-tracing-wiring)): `beaker-sdk` stays a
+development/tooling-only dependency when tracing is wired entirely in `.beaker/`
+(including through an optional client or callbacks argument on the app factory).
+Only when `.beaker/`-only wiring cannot work — and after asking the user — may
+application model call sites import `beaker.tracing` directly; an unconditional
+import in production code requires `beaker-sdk` to be installed at runtime
+(where `current_trace()` returns a `NoopTrace` when no capture is active — no
+spans, exporter, or network). This exception does not permit Beaker imports for
+model selection, gateway construction, or routing.
 
 Prefer these seams in order:
 
@@ -320,10 +324,15 @@ Tracing must not change the type or identity of any object the application
 hands to a framework, agent factory, or benchmark harness. Add tracing only at
 the integration entrypoints in the table below, or with `trace.model_call(...)`
 around the call site. Do not put a transparent Python proxy, `__getattr__` forwarder,
-or monkeypatched method in place of the client or model object. Client-type
-checks reject such wrappers, and every case then fails before it runs.
-Wrap the *call*, not the client, unless the framework requires a client wrapper
-and the type-preserving adapter described below is necessary.
+or ad-hoc monkeypatched method in place of the client or model object. Client-type
+checks reject such wrappers, and every case then fails before it runs. The
+built-in `beaker.tracing.integrations.openai.instrument(client)` and
+`beaker.tracing.integrations.anthropic.instrument(client)` adapters are carved
+out of this rule: they replace request methods on that specific client instance
+in place, keeping the client's exact type and identity without patching SDK
+classes or module globals. Otherwise, wrap the *call*, not the client, unless
+the framework requires a client wrapper and the type-preserving adapter
+described below is necessary.
 
 This restriction concerns Python client objects. Beaker's sandbox HTTP proxy
 operates below those objects and does not replace their types or identities.
@@ -348,17 +357,34 @@ shapes); call `call.usage(input_tokens=..., output_tokens=...)` yourself only
 when the harness returns a response without one. Leave a comment at the
 subclass saying why the built-in integrations do not apply.
 
-### Framework integrations
+### Where to place tracing wiring
 
-Use a built-in framework integration first, scoped only to the candidate-workflow
-invocation. A framework in this list has built-in integration under
-`beaker.tracing.integrations` and must not be hand-annotated: the integration
-owns that framework's spans — agent and node runs, model calls, tool calls, and
-handoffs — so do not wrap those calls in `runtime.trace.model_call(...)` as well.
-`runtime.trace` stays for application-level stages and artifacts.
+Always favor `.beaker/` over app code:
 
-| Framework | Extras | Wiring entrypoint |
+1. **Client or runner config reachable from `.beaker/`:** wire the adapter there
+   (e.g. `instrument(client)` for in-place SDK adapters, or passing the
+   adapter's callbacks/hooks) with no app changes.
+2. **Client or runner built inside the app:** add an optional client or
+   callbacks/config argument to the app's factory, preserving the existing
+   default behavior with no Beaker import, then build and wire the adapter in
+   `.beaker/`.
+3. **Neither works:** ask the user before importing Beaker into app code, since
+   doing so makes `beaker-sdk` a production dependency.
+
+### Framework and SDK integrations
+
+Use a built-in framework or SDK integration first, scoped only to the
+candidate-workflow invocation. An integration in this list lives under
+`beaker.tracing.integrations` and must not be hand-annotated: it owns those
+model spans, so do not also wrap those calls in `runtime.trace.model_call(...)`
+or stack a framework adapter with a raw `openai`/`anthropic` SDK adapter
+(nested model spans are summed and double-count usage). `runtime.trace` stays
+for application-level stages and artifacts.
+
+| Framework / SDK | Extras | Wiring entrypoint |
 | --- | --- | --- |
+| Anthropic Python SDK (`anthropic`) | `beaker-sdk[tracing]` | `anthropic.instrument(client)` on the `Anthropic` / `AsyncAnthropic` instance |
+| OpenAI Python SDK (`openai`) | `beaker-sdk[tracing]` | `openai.instrument(client)` on the `OpenAI` / `AsyncOpenAI` instance |
 | PydanticAI | `beaker-sdk[tracing,pydantic-ai]` | `pydantic_ai.instrument(...)` (1.x) or `pydantic_ai.capabilities(...)` (2.x) |
 | LangChain / LangGraph | `beaker-sdk[tracing,langchain]` | `langchain.config(...)` passed as the invocation `config=` |
 | LiteLLM | `beaker-sdk[tracing,litellm]` | `litellm.registered(...)` scope around the calls |
@@ -592,8 +618,44 @@ the provider adapter — do not drop it because the adapter is installed. `beake
 trace instrument --check` accordingly does not count a wired `verifiers` adapter
 as model coverage. The v1 `verifiers.v1.Toolset` API is not covered.
 
-For frameworks absent from the list above — including provider SDKs (the
-Anthropic SDK itself, not the Claude Agent SDK above) and LlamaIndex today —
+For raw Anthropic and OpenAI Python SDK clients, instrument the client instance
+in `.beaker/`:
+
+```python
+from anthropic import AsyncAnthropic
+from openai import AsyncOpenAI
+from beaker.tracing.integrations import anthropic as beaker_anthropic
+from beaker.tracing.integrations import openai as beaker_openai
+
+anthropic_client = beaker_anthropic.instrument(AsyncAnthropic())
+openai_client = beaker_openai.instrument(AsyncOpenAI())
+```
+
+Each wraps the client's request methods (`messages` and `beta.messages` `create`
+/ `parse` / `stream` for Anthropic; `chat.completions` and `responses` `create`
+/ `parse` for OpenAI, including non-streaming `with_raw_response` and derived
+clients from `with_options()` / `copy()`, sync and async, streaming and
+non-streaming), resolves `current_trace()` at call time unless pinned with
+`trace=`, keeps the client's type, and is idempotent. Limits:
+
+- **OpenAI Chat Completions streaming usage:** the adapter never mutates caller
+  requests, so `stream=True` only records token usage when the caller passes
+  `stream_options={"include_usage": True}`.
+- **Streaming return type:** outside a capture (`NoopTrace`), calls pass
+  straight through and return the SDK's `Stream` / `AsyncStream` untouched.
+  While a capture is active, `stream=True` returns a thin proxy around the SDK
+  stream, so `isinstance(stream, openai.Stream)` / `anthropic.Stream` is
+  `False` during capture.
+- **`with_streaming_response` and `with_raw_response` with `stream=True`:**
+  responses pass through untouched so lazy HTTP bodies are never drained, and
+  therefore do not record token usage. Non-streaming
+  `with_raw_response.create(...)` calls record full usage.
+- **Do not stack adapters:** never also instrument the underlying OpenAI or
+  Anthropic client when a higher-level framework adapter (PydanticAI,
+  LangChain, OpenAI Agents, etc.) or `trace.model_call(...)` already records
+  those calls — nested model spans double-count usage.
+
+For frameworks absent from the list above — such as LlamaIndex today —
 wrap the real model call with `trace.model_call(...)`.
 Wrap nested calls the same way, inside the enclosing operation, so they are
 recorded as its child spans. Otherwise the capture can contain stages but zero
