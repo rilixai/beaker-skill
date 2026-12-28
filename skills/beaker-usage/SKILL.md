@@ -341,8 +341,8 @@ hosted results; do not imply that repository integration is still underway. Do
 not start an indefinite foreground poll that prevents user updates.
 
 If the developer asks to continue a run paused for baseline review, use
-`beaker run resume <full-run-id> --agent <selected-agent>`. If several models
-are paused, use `--model <provider:model>` for the model the developer wants
+`beaker run resume <full-run-id> --agent <selected-agent>`. For a model
+comparison, add `--model <provider:model>` for the model the developer wants
 to continue, or `--all` if they asked to continue every paused model.
 
 ## Pull completed results
