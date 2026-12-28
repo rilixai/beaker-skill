@@ -137,12 +137,16 @@ its supported model override. Keep the initial routing choice independent of
 comparison readiness. Preparing an override does not select a comparison model
 or authorize a comparison run.
 
-The one narrow exception is **tracing integration**: application model call
-sites may import `beaker.tracing` and configure supported instrumentation. This
-is safe because `current_trace()` returns a `NoopTrace` when no capture is active
-(no spans, exporter, or network), and Beaker remains a development/tooling
-dependency. This exception does not permit Beaker imports for model selection,
-gateway construction, or routing.
+The one narrow exception is **tracing integration** (see [Where to place tracing
+wiring](#where-to-place-tracing-wiring)): `beaker-sdk` stays a
+development/tooling-only dependency when tracing is wired entirely in `.beaker/`
+(including through an optional client or callbacks argument on the app factory).
+Only when `.beaker/`-only wiring cannot work — and after asking the user — may
+application model call sites import `beaker.tracing` directly; an unconditional
+import in production code requires `beaker-sdk` to be installed at runtime
+(where `current_trace()` returns a `NoopTrace` when no capture is active — no
+spans, exporter, or network). This exception does not permit Beaker imports for
+model selection, gateway construction, or routing.
 
 Prefer these seams in order:
 
