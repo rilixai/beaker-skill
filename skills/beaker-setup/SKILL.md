@@ -289,8 +289,14 @@ hazard checks, the completion checklist, and the final handoff report.
   tests, test-suite runs, or CI/CD automation unless explicitly requested; never
   write secrets outside `.beaker/.env` (use `--value-stdin` for hosted secrets).
 - **Clients, judges & tracing:** never wrap clients in transparent proxies,
-  `__getattr__` forwarders, or monkeypatches (only framework-specific
-  type-preserving adapters that pass the app's type check); scope tracing to
+  `__getattr__` forwarders, or ad-hoc monkeypatches (only Beaker's built-in
+  `openai.instrument(client)` / `anthropic.instrument(client)` adapters, which
+  replace request methods on the instance while keeping its type, or
+  framework-specific type-preserving adapters that pass the app's type check);
+  never stack a framework adapter with a raw SDK adapter or `trace.model_call(...)`;
+  keep tracing wiring in `.beaker/` first (or pass an optional client/callbacks
+  arg to the app factory without importing Beaker — ask the user before
+  importing Beaker into app code); scope tracing to
   the candidate workflow inside `run_case`, never the scorer/judge; use
   `scoring_inference_target()` + approved fixed `scorer_model` for LLM judges,
   and omit both for deterministic scorers.

@@ -260,12 +260,14 @@ Synthetic rows are allowed only when the developer explicitly requests a smoke-o
   post-processing, and post-rollout model calls.
 - Ordinary execution retains application model/client defaults.
 - Tracing and model injection preserve the client type: no transparent Python proxy,
-  `__getattr__` forwarder, or monkeypatched object stands in for a client the
-  application or harness checks. The only exception is a framework-specific,
-  type-preserving adapter that subclasses the public client base the framework
-  validates and passes the application's resolver or type check before the
-  hosted baseline. Where that is not possible, the plain client is kept and the
-  tracing gap is reported.
+  `__getattr__` forwarder, or ad-hoc monkeypatched object stands in for a client
+  the application or harness checks. The only exceptions are Beaker's built-in
+  `openai.instrument(client)` / `anthropic.instrument(client)` adapters (which
+  replace request methods on the client instance while keeping its type) and a
+  framework-specific, type-preserving adapter that subclasses the public client
+  base the framework validates and passes the application's resolver or type
+  check before the hosted baseline. Where that is not possible, the plain client
+  is kept and the tracing gap is reported.
 - When `runtime.model` is set, use the narrowest injection seam and verify the
   actual requested model. Automatic proxy routing does not select it.
 - Initial routing prefers automatic platform access, then a compatible explicit
