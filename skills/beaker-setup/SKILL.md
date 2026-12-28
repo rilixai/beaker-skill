@@ -293,7 +293,9 @@ hazard checks, the completion checklist, and the final handoff report.
   `openai.instrument(client)` / `anthropic.instrument(client)` adapters, which
   replace request methods on the instance while keeping its type, or
   framework-specific type-preserving adapters that pass the app's type check);
-  never stack a framework adapter with a raw SDK adapter or `trace.model_call(...)`;
+  if a framework adapter already records a model call, don't trace that call
+  again with an SDK adapter or `trace.model_call(...)` (with tool-only adapters
+  such as `verifiers`, keep a separate mechanism for model tracing);
   keep tracing wiring in `.beaker/` first (or pass an optional client/callbacks
   arg to the app factory without importing Beaker — ask the user before
   importing Beaker into app code); scope tracing to
