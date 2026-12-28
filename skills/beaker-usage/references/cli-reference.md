@@ -120,6 +120,12 @@ beaker dataset show <dataset-name-or-revision> --agent <selected-agent> --json
 beaker model list --available-only --json
 ```
 
+`auth status` shows the signed-in user and organization. In CLI builds with
+balance support it also shows available credits and, when applicable, where
+to buy them or who can buy them. The published 0.6.13 SDK predates balance
+support, `run resume`, `run debug --request` and `candidate pull-request`.
+Check the installed CLI's help for the new commands and flag.
+
 `github branches` uses the stored user CLI login. Run `beaker login` only when
 that login is missing or expired. Runtime commands use the project credentials
 created during setup.
@@ -369,12 +375,65 @@ beaker run status <run-id> --watch --poll-interval 15 --poll-timeout 45 --json
 # Cancel atomically.
 beaker run cancel <run-id> --json
 
+# End early at a checkpoint, keeping the best validated changes.
+beaker run stop <run-id> --json
+
+# Continue after a baseline review pause (when available).
+beaker run resume <run-id> --agent <selected-agent>
+
 # Download candidates and evaluation reports.
 beaker run pull <run-id> --output-dir .beaker/results/<run-id>
 ```
 
 Run-list filters include `--status`, `--trigger-reason`, `--limit` from 1
 through 100, and non-negative `--offset`.
+
+`run stop` requests a graceful stop. Check `run status` afterward. Use
+`--force` only if the developer explicitly asks to stop immediately. The
+last validated leader, if any, can still be applied.
+
+`run resume` continues a run paused for baseline review. For comparison
+runs, use `--model <provider:model>` to continue one paused model or
+`--all` to continue all paused models. Use `run status` when checking the
+pause without continuing the run.
+
+## Evaluated cases
+
+```bash
+beaker run cases <run-id> --agent <selected-agent> --json
+beaker run case <run-id> <case-id> --agent <selected-agent> --json
+```
+
+These commands read case evidence for optimization runs launched without
+explicit model selection. `cases` defaults to the selected candidate and
+sorts worst scores first. Use `--hypothesis <number>` to choose a hypothesis
+or to inspect a run with no selected candidate, and `--side base` to read
+the candidate it was compared against. Use `--filter regressed` or
+`--filter improved` to narrow the list, `--against baseline` to measure
+against the original baseline, and `--limit` and `--offset` to page results.
+
+`case` takes an ID from that list and shows the input, expected output,
+prediction, differences, scoring checks and any error. Pass the same
+`--hypothesis` and `--side` as the list query, and use `--rollout <number>`
+to inspect a particular rollout.
+
+## Candidate commands
+
+```bash
+beaker candidate download <candidate-id> --agent <selected-agent> --output-dir <new-or-empty-dir>
+beaker candidate change-set <candidate-id> --agent <selected-agent>
+beaker candidate pull-request <candidate-id> --agent <selected-agent>
+```
+
+Use the winning candidate's `id` from `candidates.json` (`is_best: true`).
+`download` unpacks the bundle, including `manifest.json`, `changes.json`,
+and the `before/` and `after/` trees. `change-set` prints document changes
+as JSON. Use `--groups <comma-separated-groups>` to select a document
+target or `--output-dir <dir>` to save the JSON.
+
+When available, `pull-request` opens the winner's draft PR or returns the
+existing PR URL. It uses the signed-in Beaker account's GitHub connection.
+If the CLI says creation is in progress, rerun it to check for the URL.
 
 ## Audit, debug, and trace commands
 
@@ -390,6 +449,9 @@ beaker dataset audit status <audit-id> --agent <selected-agent> \
 
 # Read failure analysis and repair instructions for a run.
 beaker run debug <run-id> --agent <selected-agent> --json
+
+# Start or retry analysis (when available, spends credits; confirm first).
+beaker run debug <run-id> --agent <selected-agent> --request
 
 # Validate and inspect local trace captures.
 beaker trace doctor [--path .beaker/traces]

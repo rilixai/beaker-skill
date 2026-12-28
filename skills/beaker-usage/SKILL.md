@@ -34,9 +34,12 @@ held-out test cases, and compounds improvements across rounds.
 | Scores plateaued or look noisy — suspect bad labels or a buggy scorer | `beaker dataset audit start <name@revision>` / `status <audit-id>` | Flagged label errors, ambiguous rows, and grading-rule bugs to review in the UI |
 | Accuracy holds up, now the agent is too slow | `beaker run trigger --config '{"harness_optimization":{"optimization_goal":"latency"}}'` | Faster candidates retaining ≥95% of baseline and parent accuracy |
 | Comparing closed or open-weight models (tune the harness per model, not just a raw swap) | `beaker run trigger --optimization-model <provider:model>` (1–8) | Side-by-side scores and per-model tuned candidates on the same cases |
-| Need root cause & repair guidance for a failing run | `beaker run debug <run-id> --json` | Failure investigation and concrete repair instructions |
+| Need root cause & repair guidance for a failing run | `beaker run debug <run-id> --json` | Existing failure investigation and repair instructions |
+| See which cases a candidate improved or regressed | `beaker run cases <run-id>` / `beaker run case <run-id> <case-id>` | Case scores, outputs and scoring details |
+| Continue a run paused for baseline review | `beaker run resume <run-id>` (when available) | Continues the paused run or selected model |
+| Open a draft PR for the winner | `beaker candidate pull-request <candidate-id>` (when available) | Draft PR URL |
 | Verify or inspect local LLM/tool call traces | `beaker trace doctor` / `beaker trace inspect <capture-path>` | Normalized local trace capture and completeness check |
-| Check progress, pull artifacts, or stop a run | `beaker run list` / `status` / `pull` / `cancel` | Authoritative run state, `candidates.json`, and `eval_reports.json` |
+| Check progress or download results | `beaker run list` / `status` / `pull` | Run state, `candidates.json` and `eval_reports.json` |
 
 Pass `--single-rollout` on `beaker run trigger` when the agent and scorer are
 deterministic (no LLM call affects the score) to avoid paying for repeated
@@ -53,6 +56,11 @@ beaker-setup`, then reload the skill before continuing.
 
 Read [cli-reference.md](references/cli-reference.md) when constructing a launch,
 interpreting status exit codes, pulling results, or handling a CLI error.
+
+The published 0.6.13 SDK predates the credit balance in `auth status`,
+`run resume`, `run debug --request` and `candidate pull-request`. Check the
+installed CLI's help before using the new commands or flag. When unavailable,
+report that the action needs a newer CLI release or can be done in the Beaker web app.
 
 During setup validation and launch preparation:
 
@@ -332,6 +340,11 @@ that Beaker is still preparing or running it and that you are waiting for more
 hosted results; do not imply that repository integration is still underway. Do
 not start an indefinite foreground poll that prevents user updates.
 
+If the developer asks to continue a run paused for baseline review, use
+`beaker run resume <full-run-id> --agent <selected-agent>`. For a model
+comparison, add `--model <provider:model>` for the model the developer wants
+to continue, or `--all` if they asked to continue every paused model.
+
 ## Pull completed results
 
 Pull results only after the run is `COMPLETED`, unless the developer explicitly
@@ -351,6 +364,31 @@ failing cases/labels, comparing a faster or cheaper model, or optimizing
 latency/cost now that accuracy held up). Do not create new log or report files
 in the repository unless the developer asks.
 
+## Inspect evaluated cases and use the winner
+
+For an optimization run launched without explicit model selection, list
+evaluated cases for the selected candidate, worst scores first:
+
+```bash
+beaker run cases <full-run-id> --agent <selected-agent>
+beaker run case <full-run-id> <case-id> --agent <selected-agent>
+```
+
+Pass `--hypothesis <number>` to inspect another hypothesis or if no
+candidate has been selected. Use an ID from the list with `run case` and
+keep the same hypothesis and side.
+
+When the developer asks to open the winner's PR, find the candidate entry
+marked `is_best` in the pulled `candidates.json` and pass its `id` to
+`beaker candidate pull-request <candidate-id> --agent <selected-agent>`.
+For a model comparison, first identify which model's winner the developer
+wants. Report the URL returned by the CLI. If creation is still in progress,
+rerun the same command to retrieve the URL. If the baseline won, report
+that there are no winning changes to open as a PR. To inspect changes locally,
+use `beaker candidate download` for the full bundle or
+`beaker candidate change-set` for document changes. See
+[Candidate commands](references/cli-reference.md#candidate-commands) for flags.
+
 ## Audit datasets, debug failures, and inspect traces
 
 - **Audit a dataset revision** (checks for wrong labels, ambiguous rows, or
@@ -360,7 +398,8 @@ in the repository unless the developer asks.
   Findings are reviewed and applied in the Beaker web app.
 - **Read a run's failure analysis:** `beaker run debug <full-run-id> --agent <selected-agent> --json`
   prints the run investigation and coding-agent repair instructions when an
-  analysis exists.
+  analysis exists. For a new analysis or a retry of a failed one, confirm the
+  developer authorizes spending credits, then add `--request`.
 - **Check or inspect local traces:** `beaker trace doctor [--path .beaker/traces]`
   verifies the latest local capture is complete and
   `beaker trace inspect <capture-path>` prints a normalized capture or receipt.
@@ -369,25 +408,20 @@ in the repository unless the developer asks.
 See [Audit, debug, and trace commands](references/cli-reference.md#audit-debug-and-trace-commands)
 for full flags.
 
-## Cancel safely
+## Stop or cancel a run
 
-Cancellation is a state-changing operation:
+Use `beaker run stop <full-run-id> --agent <selected-agent> --json` when the
+developer asks to end an active run early and keep its best validated changes.
+Check `run status` to verify the final outcome after it reaches a checkpoint.
 
-1. Resolve the exact full run ID. Use `beaker run list --json` when the request
-   is ambiguous.
-2. State the run ID and current known status.
-3. Cancel only when the developer explicitly asks to cancel or stop that run.
-   If the request names the exact run and says to cancel it, that is sufficient
-   authorization; do not ask twice.
-4. Run the cancellation command:
+Use `cancel` when the developer explicitly asks to cancel. If the intended
+action is unclear, confirm whether to keep the best validated changes.
 
-   ```bash
-   beaker run cancel <full-run-id> --json
-   ```
-
-5. Report the authoritative returned status. An already-cancelled run is a
-   successful idempotent outcome; completed and failed runs cannot be
-   cancelled.
+1. Resolve the exact full run ID and current status with `beaker run list --json`
+   when needed.
+2. Run `beaker run cancel <full-run-id> --agent <selected-agent> --json`.
+3. Report the returned status. An already-cancelled run is a successful
+   outcome. Completed and failed runs cannot be cancelled.
 
 ## Non-negotiable rules
 
