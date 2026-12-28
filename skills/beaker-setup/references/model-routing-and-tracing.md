@@ -375,12 +375,10 @@ Always favor `.beaker/` over app code:
 
 Use a built-in framework or SDK integration first, scoped only to the
 candidate-workflow invocation. An integration in this list lives under
-`beaker.tracing.integrations` and must not be hand-annotated: when it records
-model spans, do not trace the same model call again with
-`runtime.trace.model_call(...)` or a raw `openai`/`anthropic` SDK adapter
-(nested model spans are summed and double-count usage). Tool-only adapters such
-as `verifiers` are the exception and still need a separate mechanism for model
-tracing (an SDK adapter or `trace.model_call(...)`). `runtime.trace` stays
+`beaker.tracing.integrations` and must not be hand-annotated: it owns those
+model spans, so do not also wrap those calls in `runtime.trace.model_call(...)`
+or stack a framework adapter with a raw `openai`/`anthropic` SDK adapter
+(nested model spans are summed and double-count usage). `runtime.trace` stays
 for application-level stages and artifacts.
 
 | Framework / SDK | Extras | Wiring entrypoint |
@@ -652,12 +650,10 @@ non-streaming), resolves `current_trace()` at call time unless pinned with
   responses pass through untouched so lazy HTTP bodies are never drained, and
   therefore do not record token usage. Non-streaming
   `with_raw_response.create(...)` calls record full usage.
-- **Do not stack model-recording adapters:** never also instrument the
-  underlying OpenAI or Anthropic client when a higher-level framework adapter
-  (PydanticAI, LangChain, OpenAI Agents, etc.) or `trace.model_call(...)`
-  already records the same model call — nested model spans double-count usage.
-  With tool-only adapters such as `verifiers`, keep a separate mechanism
-  (an SDK adapter or `trace.model_call(...)`) for model tracing.
+- **Do not stack adapters:** never also instrument the underlying OpenAI or
+  Anthropic client when a higher-level framework adapter (PydanticAI,
+  LangChain, OpenAI Agents, etc.) or `trace.model_call(...)` already records
+  those calls — nested model spans double-count usage.
 
 For frameworks absent from the list above — such as LlamaIndex today —
 wrap the real model call with `trace.model_call(...)`.
