@@ -120,11 +120,8 @@ beaker dataset show <dataset-name-or-revision> --agent <selected-agent> --json
 beaker model list --available-only --json
 ```
 
-`auth status` shows the signed-in user and organization. In CLI builds with
-balance support it also shows available credits and, when applicable, where
-to buy them or who can buy them. The published 0.6.13 SDK predates balance
-support, `run resume`, `run debug --request` and `candidate pull-request`.
-Check the installed CLI's help for the new commands and flag.
+`auth status` shows the signed-in user and organization. It also shows
+available credits and, when applicable, where to buy them or who can buy them.
 
 `github branches` uses the stored user CLI login. Run `beaker login` only when
 that login is missing or expired. Runtime commands use the project credentials

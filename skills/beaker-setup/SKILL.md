@@ -12,8 +12,8 @@ description: >-
   integration (use beaker-usage) or for general non-LLM coding tasks.
 license: MIT
 metadata:
-  version: "0.6.13"
-  beaker_sdk_version: "0.6.13"
+  version: "0.6.14"
+  beaker_sdk_version: "0.6.14"
 ---
 
 # Beaker setup
@@ -38,14 +38,14 @@ a fresh session instead of continuing with stale instructions.
 
 ## Version check
 
-This skill (0.6.13) is written for beaker-sdk 0.6.13. The skill and the SDK are
+This skill (0.6.14) is written for beaker-sdk 0.6.14. The skill and the SDK are
 released in lockstep with the same version number, so any difference between
 them means one side is stale. Before the happy path, run `beaker --version`
-(or `uvx --from 'beaker-sdk>=0.6.13' beaker --version` while Beaker is not yet
-installed in the project). If the installed CLI is older than 0.6.13, or does
+(or `uvx --from 'beaker-sdk>=0.6.14' beaker --version` while Beaker is not yet
+installed in the project). If the installed CLI is older than 0.6.14, or does
 not recognize `--version`, upgrade `beaker-sdk` through the project's
 development-dependency workflow before continuing; older CLIs may lack commands
-or flags this skill relies on. If the CLI is newer than 0.6.13, this skill is
+or flags this skill relies on. If the CLI is newer than 0.6.14, this skill is
 stale: run `npx skills update beaker-setup` and `npx skills update
 beaker-usage`, then reload the skill as described above. Do not work around a
 mismatch by guessing at CLI behavior.
