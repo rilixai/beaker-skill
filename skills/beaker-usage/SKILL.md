@@ -10,8 +10,8 @@ description: >-
   or repair a missing, incomplete, or broken integration (use beaker-setup instead).
 license: MIT
 metadata:
-  version: "0.6.13"
-  beaker_sdk_version: "0.6.13"
+  version: "0.6.14"
+  beaker_sdk_version: "0.6.14"
 ---
 
 # Beaker usage
@@ -47,20 +47,15 @@ rollouts.
 
 ## Version check
 
-This skill (0.6.13) is written for beaker-sdk 0.6.13; skill and SDK share one
+This skill (0.6.14) is written for beaker-sdk 0.6.14; skill and SDK share one
 version number and release together. Run `beaker --version` first. If the CLI
-is older than 0.6.13 or does not recognize `--version`, upgrade `beaker-sdk`
+is older than 0.6.14 or does not recognize `--version`, upgrade `beaker-sdk`
 through the project's development-dependency workflow. If it is newer than
-0.6.13, run `npx skills update beaker-usage` and `npx skills update
+0.6.14, run `npx skills update beaker-usage` and `npx skills update
 beaker-setup`, then reload the skill before continuing.
 
 Read [cli-reference.md](references/cli-reference.md) when constructing a launch,
 interpreting status exit codes, pulling results, or handling a CLI error.
-
-The published 0.6.13 SDK predates the credit balance in `auth status`,
-`run resume`, `run debug --request` and `candidate pull-request`. Check the
-installed CLI's help before using the new commands or flag. When unavailable,
-report that the action needs a newer CLI release or can be done in the Beaker web app.
 
 During setup validation and launch preparation:
 
